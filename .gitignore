@@ -221,3 +221,21 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Mobil Site Yonetim Sistemi — proje ozel kurallari
+.venv/
+.env.*
+!.env.example
+*.db
+*.db-wal
+*.db-shm
+*.sqlite*
+runtime/
+data/ciktilar/*
+!data/ciktilar/.gitkeep
+*.apk
+*.aab
+*.jks
+*.keystore
+.ipynb_checkpoints/
+
