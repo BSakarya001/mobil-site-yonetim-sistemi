@@ -27,8 +27,8 @@ Bu sistem tek bir merkezi FastAPI + SQLite sunucusu ve Python/Flet mobil istemci
 | Arıza/talep ve duyuru API (`src/api_iletisim.py`) + testleri | Geliştirici B (Solin) | **Tamamlandı** | `tests/test_iletisim.py` + canlı E2E `QA-13` |
 | QR kodla uygulama içi doğrulama ekranı (`makbuz_dogrulama.py`) | Geliştirici B (Solin) | **Tamamlandı** | `VALID`/`INVALID`/`NETWORK_ERROR` canlı API testi (`QA-11`, `QA-12`) |
 | Yapay aylık CSV, veri temizleme, `GiderTahminModeli(w=3)` ve EDA Notebook | Geliştirici B (Solin) | **Tamamlandı** | `data/ornek.csv` (24 ay), `tests/test_veri.py`, `tests/test_model.py`, `notebooks/kesif.ipynb` (MAE: `2.233,33 TL`) |
-| İlk Android APK derlemesi ve `aapt2` doğrulaması | Geliştirici B (Solin) | **Derlendi (ön aday)** | `138,06 MB`, API 36, `arm64-v8a`/`armeabi-v7a`/`x86_64` (son arayüzle yeniden derleme kullanıcı onayında) |
-| Fiziksel Android telefon kurulumu, gerçek kamera QR taraması ve ekran görüntüleri | Geliştirici B (Solin) | **Bekliyor (Yapılmadı)** | Bkz. [docs/TEST_RAPORU.md](docs/TEST_RAPORU.md#6-fiziksel-android-telefonda-yapılması-gereken-manuel-kabul-listesi-bölüm-131) |
+| Nihai Android APK derlemesi ve `aapt2` doğrulaması (son tasarım + özgün ikon) | Geliştirici B (Solin) | **Tamamlandı** | `MobilSiteYonetim-v1.0.0.apk` (`139,69 MB`, `v1.0.0`, API `36`, `arm64-v8a`/`armeabi-v7a`/`x86_64`, `2026-12-15 02:04:07`) |
+| Fiziksel Android telefon kurulumu, gerçek kamera QR taraması ve ekran görüntüleri | Geliştirici B (Solin) + Geliştirici A (Büşra) | **Bekliyor (Büşra ile yapılacak)** | Bkz. [docs/TEST_RAPORU.md](docs/TEST_RAPORU.md#7-fiziksel-android-telefonda-yapılması-gereken-manuel-kabul-listesi-bölüm-131) |
 
 > **Kapsam Dışı:** Gerçek banka/sanal POS para transferi, yasal e-fatura düzenleme, otomatik gecikme faizi ve uygulama içi özel kamera QR tarayıcısı (yerleşik telefon kamerası kullanılır) MVP dışındadır.
 
@@ -126,6 +126,18 @@ py -3.12 -m venv .venv
   ```
 - Üretilen `.apk` dosyaları `.gitignore` ile Git dışında tutulur ve GitHub Release eki olarak paylaşılır.
 
+### Doğrulanan Nihai Android APK Derleme Sonucu (`aapt2`)
+
+| Alan | Gerçek Değer |
+|---|---|
+| **Dosya Adı** | `MobilSiteYonetim-v1.0.0.apk` *(derleme çıktısı: `mobil-site-yonetim-sistemi.apk`, Git dışında)* |
+| **Boyut** | `139,69 MB` (`146.480.022 bayt`) |
+| **Sürüm** | `1.0.0` (`versionCode: 1`) |
+| **Paket Kimliği** | `edu.mbu1.siteyonetim.mobil_site_yonetim_sistemi` |
+| **Derleme Tarihi** | `2026-12-15 02:04:07` |
+| **SHA-256** | `2F9D1FA34AFA7D804C5970D33618CED4B7132A261F8D12D40659FD4ABAC66037` |
+| **`aapt2` Doğrulaması** | `application-label='Site Yönetim'`, `compileSdkVersion='36'`, `targetSdkVersion='36'` (Android 16), `native-code: 'arm64-v8a' 'armeabi-v7a' 'x86_64'`, özgün `icon.png` uygulama ikonuyla derlendi (`exit code: 0`) |
+
 ---
 
 ## 6. Mobil Ekranlar ve Tasarım Dili (Geliştirici B)
@@ -155,6 +167,6 @@ py -3.12 -m venv .venv
 - Ayrıntılı test matrisi: [docs/TEST_RAPORU.md](docs/TEST_RAPORU.md)
 - Günlük geliştirme kayıtları: [docs/GELISTIRME_GUNLUGU.md](docs/GELISTIRME_GUNLUGU.md)
 - **Henüz Tamamlanmayanlar (Açık Beyan):**
-  1. Fiziksel Android telefona son tasarımlı APK kurulumu ve gerçek telefon kamerasıyla QR tarama kabul testi (`AND-01..AND-09`).
+  1. Fiziksel Android telefona derlenen `MobilSiteYonetim-v1.0.0.apk` dosyasının kurulumu ve gerçek telefon kamerasıyla QR tarama kabul testi (`AND-01..AND-09` — Büşra ile birlikte gerçekleştirilecek).
   2. Gerçek cihaz ekran görüntülerinin `docs/ekranlar/` klasörüne eklenmesi.
   3. `feat/devA-backend` ve `feat/devB-mobile` dallarının `dev` üzerinde birleştirilerek ortak `requirements.txt` ve `README.md` backend bölümlerinin bir araya getirilmesi.

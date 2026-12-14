@@ -55,7 +55,12 @@ Bu günlük yalnızca gerçek geliştirme tarihlerinde gerçekleştirilen ve do�
   1. İzole demo veritabanı üzerinde 14 senaryolu canlı API E2E testi (1.500 TL aidat → 500 TL kısmi ödeme + PNG dekont → onay → 1.000 TL kalan + 500 TL kasa + QR PDF + yetki/gizlilik/arıza/duyuru/ağ kesintisi) çalıştırıldı (**14/14 BAŞARILI**).
   2. Tarayıcıda **360×800**, **390×844** ve **430×932** genişliklerde tüm Geliştirici B ekranları 3 rol için denetlendi.
   3. Tespit edilen arayüz kusurları düzeltildi: tek aylık grafikte orantılı `Gelir` vs `Gider` çubukları, 2×2 bento eşit yükseklik (`118 px`), sakin hero kartı `Ödenen`/`Kalan` etiketleri, 2 satırlı kırpılmayan duyuru başlığı, sağ scrollbar bindirmesi, 360 px `12.000,00 TL` ve `127.0.0.1:8000` kırpılması, `Profil` kart genişliği ve `Oturumu Kapat` kontrastı, `Finans`/`Aidatlar`/`Ödemeler` filtre/dropdown metinleri ve `QR Doğrulama` dahili `(P0)` etiketi.
-  4. `.gitignore` (Geliştirici A'nın proje kurallarıyla birebir uyumlu), `docs/TEST_RAPORU.md`, `docs/GELISTIRME_GUNLUGU.md` ve `README.md` gerçek sonuçlarla güncellendi.
+  4. Son arayüz tasarımı ve tüm QA düzeltmeleriyle mevcut önbellekteki Flutter `3.47.9`, Android SDK `36` + NDK `28.2.13676358`, Temurin JDK `21` ve Gradle `9.3.1` araçları kullanılarak temiz ASCII dizinde (`C:\Users\Solin\mobil_site_apk_build`) nihai Android APK yeniden derlendi ve `aapt2` ile doğrulandı:
+     - **Dosya:** `MobilSiteYonetim-v1.0.0.apk` (`139,69 MB` / `146.480.022 bayt`, Git dışında)
+     - **Paket / Sürüm:** `edu.mbu1.siteyonetim.mobil_site_yonetim_sistemi`, `v1.0.0` (`versionCode: 1`), `targetSdkVersion: 36`, `arm64-v8a`/`armeabi-v7a`/`x86_64`, özgün `icon.png` uygulama ikonu (`Generated app icons OK`)
+     - **Derleme Tarihi:** `2026-12-15 02:04:07`
+     - **SHA-256:** `2F9D1FA34AFA7D804C5970D33618CED4B7132A261F8D12D40659FD4ABAC66037`
+  5. `.gitignore` (Geliştirici A'nın proje kurallarıyla birebir uyumlu), `docs/TEST_RAPORU.md`, `docs/GELISTIRME_GUNLUGU.md` ve `README.md` gerçek test ve APK derleme sonuçlarıyla güncellendi.
 - **Değişen dosyalar:** `.gitignore`, `README.md`, `docs/TEST_RAPORU.md`, `docs/GELISTIRME_GUNLUGU.md`, `mobile/site_ui/components.py`, `mobile/site_ui/app.py`, `mobile/site_ui/screens/giris.py`, `mobile/site_ui/screens/ozet.py`, `mobile/site_ui/screens/profil.py`, `mobile/site_ui/screens/finans.py`, `mobile/site_ui/screens/aidatlar.py`, `mobile/site_ui/screens/odemeler.py`, `mobile/site_ui/screens/makbuz_dogrulama.py`.
 - **Çalıştırılan komutlar ve gerçek sonuçlar:**
   - `pytest -q tests/test_veri.py tests/test_model.py tests/test_iletisim.py` → `21 passed`
@@ -63,7 +68,7 @@ Bu günlük yalnızca gerçek geliştirme tarihlerinde gerçekleştirilen ve do�
   - `notebooks/kesif.ipynb` (`Run All`) → `GiderTahminModeli(w=3) Test MAE: 2.233,33 TL`, `Naive MAE: 1.391,67 TL`, `2027-01 tahmini: 63.766,67 TL`
   - Canlı 14 senaryolu E2E → `14/14 PASSED`
   - Tarayıcı `360/390/430 px` doğrulama → Tüm kritik/düzeltilen kontroller geçti.
+  - `flet build apk --log-format plain --yes` + `aapt2 dump badging` → Çıkış kodu `0`, `MobilSiteYonetim-v1.0.0.apk` (`139,69 MB`) doğrulandı.
 - **Eksik veya sonraki aşamaya kalan:**
-  - Son arayüz tasarımı onaylandıktan sonra nihai APK'nın yeniden derlenmesi ve fiziksel Android telefon manuel kabul testleri (`AND-01..AND-09`, gerçek telefon kamerasıyla QR tarama ve `docs/ekranlar/` ekran görüntüleri).
-  - Alt ekranların (`Finans`, `Daireler`, `Aidatlar`, `Ödemeler`, `Talepler`, `Duyurular`, `Profil`) istenirse yeni kömür-siyah tasarım dilinde ek görsel cilalanması.
-  - Kullanıcının GitHub Desktop üzerinden `feat/devB-mobile` dalında commit/push ve `dev` dalına Pull Request açması.
+  - Fiziksel Android telefon manuel kabul testleri ve gerçek telefon kamerasıyla QR doğrulama testi (`AND-01..AND-09` — Büşra ile birlikte gerçekleştirilecek) ile `docs/ekranlar/` ekran görüntülerinin eklenmesi.
+  - Kullanıcının VS Code terminalinden `feat/devB-mobile` dalında commit/push ve `dev` dalına Pull Request açması.

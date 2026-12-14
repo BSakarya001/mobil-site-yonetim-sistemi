@@ -87,18 +87,35 @@ Canlı backend (`http://127.0.0.1:8000/api/v1`, DEMO modu kapalı) ile tarayıc�
 
 ---
 
-## 6. Fiziksel Android Telefonda Yapılması Gereken Manuel Kabul Listesi (Bölüm 13.1)
+## 6. Android APK Derleme ve `aapt2` Doğrulama Sonucu (**TAMAMLANDI**)
 
-> **Açık Beyan:** Aşağıdaki maddeler gerçek fiziksel Android telefon gerektirdiğinden bu aşamada **çalıştırılmamıştır** ve hiçbiri başarılı olarak işaretlenmemiştir.
+Son arayüz tasarımı (kömür-siyah / dumanlı gri / buz-turkuaz tema, `login_hero.jpg`, `app_logo.jpg`, özgün uygulama ikonu `icon.png` ve tüm QA düzeltmeleri) ile kurulu Flutter `3.47.9`, Temurin JDK `21.0.13`, Android SDK `36` + NDK `28.2.13676358` ve Gradle `9.3.1` önbellekleri kullanılarak temiz ASCII derleme dizininde (`C:\Users\Solin\mobil_site_apk_build`) nihai APK başarıyla üretildi:
+
+| Alan | Gerçek Sonuç |
+|---|---|
+| **Derleme Durumu** | **TAMAMLANDI** (`flet build apk --log-format plain --yes` → çıkış kodu `0`) |
+| **Dosya Adı** | `MobilSiteYonetim-v1.0.0.apk` *(derleme çıktısı: `mobil-site-yonetim-sistemi.apk`, Git dışında)* |
+| **Boyut** | **`139,69 MB`** (`146.480.022 bayt`) |
+| **Sürüm** | `1.0.0` (`versionCode: 1`) |
+| **Paket Kimliği** | `edu.mbu1.siteyonetim.mobil_site_yonetim_sistemi` |
+| **Derleme Tarihi** | `2026-12-15 02:04:07` |
+| **SHA-256** | `2F9D1FA34AFA7D804C5970D33618CED4B7132A261F8D12D40659FD4ABAC66037` |
+| **`aapt2` Doğrulaması** | `application-label='Site Yönetim'`, `compileSdkVersion='36'`, `targetSdkVersion='36'` (Android 16), `native-code: 'arm64-v8a' 'armeabi-v7a' 'x86_64'`; özgün `icon.png` ile `Generated app icons OK` |
+
+---
+
+## 7. Fiziksel Android Telefonda Yapılması Gereken Manuel Kabul Listesi (Bölüm 13.1)
+
+> **Açık Beyan:** Aşağıdaki fiziksel cihaz ve telefon kamerasıyla QR doğrulama testleri Geliştirici A (**Büşra**) ile birlikte gerçek Android telefonda gerçekleştirilecektir; bu nedenle şimdilik **BEKLİYOR (Yapılmadı)** olarak bırakılmıştır.
 
 | ID | Fiziksel Android Kabul Testi | Durum | Cihaz / Kanıt |
 |---|---|---|---|
-| AND-01 | Nihai Android APK'nın fiziksel Android telefona kurulup açılması (cihaz modeli ve Android sürümü not edilecek) | **BEKLİYOR (Yapılmadı)** | — |
-| AND-02 | Aynı Wi-Fi ağında APK içinden canlı merkezi API'ye (`http://<PC_IP>:8000/api/v1`) bağlanma | **BEKLİYOR (Yapılmadı)** | — |
-| AND-03 | Üç rol (`ADMIN`, `RESIDENT`, `AUDITOR`) ile fiziksel cihazda giriş/çıkış ve uygulama kapanıp açıldığında oturum sıfırlanması | **BEKLİYOR (Yapılmadı)** | — |
-| AND-04 | Yönetici oturumundan oluşturulan 1.500 TL aidatın diğer cihaz/sakin oturumunda yenilemeyle görünmesi | **BEKLİYOR (Yapılmadı)** | — |
-| AND-05 | Sakin cihazında gerçek galeriden JPEG/PNG dekont seçme/yükleme ve büyük/uygunsuz dosya reddi kontrolü | **BEKLİYOR (Yapılmadı)** | — |
-| AND-06 | Onay sonrası oluşan QR kodlu PDF tahsilat makbuzunun Android cihazda indirilip açılması/paylaşılması | **BEKLİYOR (Yapılmadı)** | — |
-| AND-07 | **Zorunlu P0 QR Testi:** PDF üzerindeki gerçek QR kodun başka ekran/çıktıdan Android telefonun yerleşik kamerasıyla okutularak tarayıcıda geçerli seri numarasının görülmesi + uygulama içi kodla sorgulama | **BEKLİYOR (Yapılmadı)** | — |
-| AND-08 | Fiziksel cihazda yumuşak klavye açılması, uzun liste kaydırma, Android geri tuşu davranışı ve ekran görüntülerinin `docs/ekranlar/` klasörüne eklenmesi | **BEKLİYOR (Yapılmadı)** | — |
-| AND-09 | Telefonda Wi-Fi/uçak modu kesintisi sırasında hata mesajı ve ağ geri gelince güncel verinin yüklenmesi | **BEKLİYOR (Yapılmadı)** | — |
+| AND-01 | Derlenen `MobilSiteYonetim-v1.0.0.apk` dosyasının fiziksel Android telefona kurulup açılması (cihaz modeli ve Android sürümü not edilecek) | **BEKLİYOR (Büşra ile yapılacak)** | — |
+| AND-02 | Aynı Wi-Fi ağında APK içinden canlı merkezi API'ye (`http://<PC_IP>:8000/api/v1`) bağlanma | **BEKLİYOR (Büşra ile yapılacak)** | — |
+| AND-03 | Üç rol (`ADMIN`, `RESIDENT`, `AUDITOR`) ile fiziksel cihazda giriş/çıkış ve uygulama kapanıp açıldığında oturum sıfırlanması | **BEKLİYOR (Büşra ile yapılacak)** | — |
+| AND-04 | Yönetici oturumundan oluşturulan 1.500 TL aidatın diğer cihaz/sakin oturumunda yenilemeyle görünmesi | **BEKLİYOR (Büşra ile yapılacak)** | — |
+| AND-05 | Sakin cihazında gerçek galeriden JPEG/PNG dekont seçme/yükleme ve büyük/uygunsuz dosya reddi kontrolü | **BEKLİYOR (Büşra ile yapılacak)** | — |
+| AND-06 | Onay sonrası oluşan QR kodlu PDF tahsilat makbuzunun Android cihazda indirilip açılması/paylaşılması | **BEKLİYOR (Büşra ile yapılacak)** | — |
+| AND-07 | **Zorunlu P0 QR Testi:** PDF üzerindeki gerçek QR kodun başka ekran/çıktıdan Android telefonun yerleşik kamerasıyla okutularak tarayıcıda geçerli seri numarasının görülmesi + uygulama içi kodla sorgulama | **BEKLİYOR (Büşra ile yapılacak)** | — |
+| AND-08 | Fiziksel cihazda yumuşak klavye açılması, uzun liste kaydırma, Android geri tuşu davranışı ve ekran görüntülerinin `docs/ekranlar/` klasörüne eklenmesi | **BEKLİYOR (Büşra ile yapılacak)** | — |
+| AND-09 | Telefonda Wi-Fi/uçak modu kesintisi sırasında hata mesajı ve ağ geri gelince güncel verinin yüklenmesi | **BEKLİYOR (Büşra ile yapılacak)** | — |
