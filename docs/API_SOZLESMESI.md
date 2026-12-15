@@ -143,9 +143,9 @@ Tüm iş kuralı, güvenlik ve doğrulama hataları tek tip `detail` nesnesi dö
 | `GET` | `/api/v1/reports/summary` | `ADMIN`, `AUDITOR` | Kasa bakiyesi, aidat tahsilat oranı, bekleyen bildirimler, aylık karşılaştırma (`period` opsiyonel) |
 | `GET` | `/api/v1/reports/my-summary` | `RESIDENT` | Sakin kişisel borç ve bildirim özeti |
 
-### İletişim Modülü (Geliştirici B Sözleşmesi — `src/api_iletisim.py`)
+### İletişim Modülü (Geliştirici B — `src/api_iletisim.py`, Birleştirildi)
 
-`tickets` ve `announcements` veritabanı tabloları Geliştirici A tarafından `src/db.py` içinde hazırlanmıştır. Geliştirici B aşağıdaki uç noktaları `src/api_iletisim.py` içinde `router = APIRouter()` olarak oluşturduğunda `src/api.py` otomatik olarak `/api/v1` altına bağlayacaktır:
+`tickets` ve `announcements` tabloları `src/db.py` içinde tanımlıdır; `src/api_iletisim.py` router'ı `src/api.py` içinde doğrudan `/api/v1` ön ekiyle bağlıdır:
 
 | Metot | Uç Nokta | Yetki | Açıklama |
 |---|---|---|---|

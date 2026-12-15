@@ -8,7 +8,19 @@ Bu rapor, Geliştirici A (`feat/devA-backend`) ve Geliştirici B (`feat/devB-mob
 
 ## 1. Birleşik Entegrasyon Doğrulaması (`integration/merge-a-b` — 2026-12-15)
 
-*(Bu bölüm, entegrasyon dalındaki bağımsız testler ve GitHub Actions CI tamamlandığında gerçek çıktılarla doldurulacaktır.)*
+**Çalışma Ortamı:** Windows, Python `3.12.10`, Pytest `9.2.0`, FastAPI `0.168.0`, Flet `1.1.4`, HTTPX `0.29.0`, Pandas `3.1.2`, Matplotlib `3.11.2`  
+**`pip check` Sonucu:** `No broken requirements found.`
+
+| Doğrulama Paketi | Komut / Yöntem | Gerçek Sonuç | Durum |
+|---|---|---|---|
+| Mevcut Birleşik Paket (24 A + 21 B) | `.\.venv\Scripts\python.exe -m pytest -v` | **45 passed, 0 failed, 0 skipped** (`53.40 s`) | **BAŞARILI** |
+| Yeni Kalıcı E2E Paketi (`tests/test_e2e_client.py` — gerçek `SiteApiClient` ↔ canlı `Uvicorn`) | `.\.venv\Scripts\python.exe -m pytest -v tests/test_e2e_client.py` | **8 passed, 0 failed, 0 skipped** (`84.25 s`) | **BAŞARILI** |
+| Toplam Birleşik Otomatik Paket (24 A + 21 B + 8 E2E) | `.\.venv\Scripts\python.exe -m pytest -q` | **53 passed, 0 failed, 0 skipped** *(1 Starlette/httpx deprecation uyarısı)* | **BAŞARILI** |
+| Flet 1.1.4 + 10 Mobil Ekran Import ve Sözdizimi Kontrolü | `py_compile` (41 dosya) + `flet` ve 10 ekran import smoke testi | **41/41 dosya derlendi, 10/10 ekran hatasız yüklendi** | **BAŞARILI** |
+| İzole CLI Seed (2x), Online Yedekleme, Salt-Okunur `integrity_check` ve Geri Yükleme | `python -m src.db --init-demo` (×2), `--backup`, `mode=ro`, `--restore` | İlk seed oluşturdu, 2. seed tüm sayaçlar `0`, `integrity_check=ok` | **BAŞARILI** |
+| Güvenlik, Çakışma İşareti ve `git diff --check` Taraması | 63 dosya otomatik tarama | **0 çakışma işareti, 0 gizli anahtar kalıbı, `git diff --check` temiz** | **BAŞARILI** |
+
+> **Yeni Kalıcı E2E Kapsamı (`tests/test_e2e_client.py`, 8 test):** Sağlık/Docs/OpenAPI (`tickets` & `announcements` dahil), 3 rol giriş + hatalı parola/geçersiz token, blok/daire/sakin/rol engelleri (`403`), 1.500 TL toplu aidat + çift dönem engeli + 500 TL kısmi ödeme + PNG dekont (`415`/`400` engelleri) + yönetici onayı + çift onay (`409`) + 1.000 TL manuel tam kapatma + `idempotency_key`, PDF indirme + yetkisiz `404` + JSON/HTML QR doğrulama/gizlilik + `regenerate`, gelir-gider/raporlar + denetçi salt-okunur (`403`), arıza talebi + denetçi talep `403` + duyurular, gerçek ağ kesintisi (`NETWORK_ERROR`).
 
 ---
 

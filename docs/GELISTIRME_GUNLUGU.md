@@ -70,6 +70,13 @@ Bu günlük yalnızca gerçek geliştirme tarihlerinde gerçekleştirilen ve do�
 
 ## 2026-12-15 — Kontrollü Entegrasyon (`integration/merge-a-b`)
 
-- **Dal:** `integration/merge-a-b` (`origin/dev` @ `69f6c9f` tabanından oluşturuldu)
-- **Amaç:** `origin/feat/devA-backend` (`78b8e2f`) ve `origin/feat/devB-mobile` (`0f0fdb2`) dallarını güvenli yedekleme sonrası kontrollü biçimde birleştirmek, 3 dokümantasyon çakışmasını iki geliştiricinin katkılarını koruyarak çözmek, kök `requirements.txt` ve GitHub Actions CI'ı birleşik projeye uyarlamak, birleşik + kalıcı E2E testlerini ve canlı FastAPI + Flet kontrollerini doğrulamak.
-- **Durum:** Devam ediyor (birleşik test ve CI doğrulaması tamamlandığında kesin sonuçlar işlenecektir).
+- **Dal:** `integration/merge-a-b` (`origin/dev` @ `69f6c9f` tabanından oluşturuldu; `main`, `dev`, `feat/devA-backend`, `feat/devB-mobile` orijinal SHA'larında korundu)
+- **Yapılan İşler:**
+  1. Birleştirme öncesi `runtime\backups\pre_merge_20261215_161500\repo_backup.bundle` (`621.502 bayt`, 8 ref) oluşturuldu ve `git bundle verify` ile doğrulandı; `.venv` öncesi paket listesi kaydedildi.
+  2. `origin/feat/devA-backend` (`78b8e2f`) ve `origin/feat/devB-mobile` (`0f0fdb2`) birleştirildi (`b9fb51e`); 3 dokümantasyon çakışması (`README.md`, `docs/GELISTIRME_GUNLUGU.md`, `docs/TEST_RAPORU.md`) iki geliştiricinin tüm katkıları korunarak çözüldü.
+  3. `src/api.py` içindeki `api_iletisim` router yüklemesi sessiz `except ImportError` yerine doğrudan import ile sıkılaştırıldı.
+  4. Kök `requirements.txt` `-r mobile/requirements.txt`, `pandas==3.1.2`, `matplotlib==3.11.2`, `ipykernel==7.4.0` ile güncellendi; `.venv` kurulumu ve `pip check` (`No broken requirements found`) doğrulandı.
+  5. `.github/workflows/tests.yml` `integration/merge-a-b` dalını kapsayacak ve `pip check` + tüm 53 testi çalıştıracak biçimde güncellendi.
+  6. Mevcut 45 birleşik test (**45 passed**) doğrulandı; ardından gerçek `SiteApiClient` ↔ canlı `Uvicorn` için kalıcı `tests/test_e2e_client.py` (8 test, **8 passed**) eklendi.
+  7. 41 Python dosyasının sözdizimi, Flet `1.1.4` + 10 ekran import smoke testi, izole CLI seed/yedek/salt-okunur `integrity_check`/geri yükleme, `git diff --check` ve 63 dosyalık gizli veri/çakışma taraması başarıyla tamamlandı.
+- **Kalanlar:** Fiziksel Android telefon kurulumu ve yerleşik kamera QR doğrulama kabul listesi (`AND-01..AND-09` — **BEKLİYOR**); ekip incelemesi sonrası `integration/merge-a-b` → `dev` → `main` aktarımı.
