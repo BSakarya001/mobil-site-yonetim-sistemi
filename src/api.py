@@ -623,15 +623,11 @@ def create_app() -> FastAPI:
         return services.get_resident_summary(resident)
 
     # ------------------------------------------------------------------
-    # Geliştirici B İletişim Modülü (src/api_iletisim.py eklendiğinde otomatik bağlanır)
+    # Geliştirici B İletişim Modülü (arıza/talep ve duyuru router'ı)
     # ------------------------------------------------------------------
-    try:
-        from src import api_iletisim  # type: ignore[attr-defined]
+    from src import api_iletisim
 
-        if hasattr(api_iletisim, "router"):
-            application.include_router(api_iletisim.router, prefix=API_PREFIX)
-    except ImportError:
-        pass
+    application.include_router(api_iletisim.router, prefix=API_PREFIX)
 
     return application
 
