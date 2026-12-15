@@ -59,7 +59,7 @@ def build_duyurular_screen(app: Any) -> ft.Control:
         dlg = ft.AlertDialog(
             title=ft.Text("Yeni Duyuru Yayınla"),
             scrollable=True,
-            content=ft.Column(tight=True, spacing=10, width=330, controls=[title_f, content_f]),
+            content=ft.Column(tight=True, spacing=10, controls=[title_f, content_f]),
             actions=[
                 ft.TextButton(content="Vazgeç", on_click=lambda _ev: app.page.pop_dialog()),
                 pub_btn,

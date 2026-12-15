@@ -112,18 +112,26 @@ def build_odemeler_screen(app: Any, preselect_due_id: int | None = None) -> ft.C
             app.navigate("makbuz_dogrulama", prefill_token=verify_token)
 
         modal_actions: list[ft.Control] = [
-            ui.primary_button(
-                "PDF İndir / Paylaş",
-                icon=ft.Icons.PICTURE_AS_PDF,
-                bgcolor=theme.PRIMARY,
-                expand=True,
-                on_click=_on_pdf_click,
+            ft.Row(
+                controls=[
+                    ui.primary_button(
+                        "PDF İndir / Paylaş",
+                        icon=ft.Icons.PICTURE_AS_PDF,
+                        bgcolor=theme.PRIMARY,
+                        expand=True,
+                        on_click=_on_pdf_click,
+                    ),
+                ],
             ),
-            ui.secondary_button(
-                "Uygulamada Kodla Doğrula",
-                icon=ft.Icons.VERIFIED_USER_OUTLINED,
-                expand=True,
-                on_click=_open_verify_in_app,
+            ft.Row(
+                controls=[
+                    ui.secondary_button(
+                        "Uygulamada Kodla Doğrula",
+                        icon=ft.Icons.VERIFIED_USER_OUTLINED,
+                        expand=True,
+                        on_click=_open_verify_in_app,
+                    ),
+                ],
             ),
             ft.Row(
                 spacing=8,
@@ -159,7 +167,6 @@ def build_odemeler_screen(app: Any, preselect_due_id: int | None = None) -> ft.C
             content=ft.Column(
                 tight=True,
                 spacing=8,
-                width=340,
                 controls=[
                     ui.status_badge(
                         "Geçerli Belge" if rec.get("verification_status") == "ACTIVE" else "Geri Çekilmiş",
@@ -242,6 +249,7 @@ def build_odemeler_screen(app: Any, preselect_due_id: int | None = None) -> ft.C
         reject_btn.on_click = _submit
         dlg = ft.AlertDialog(
             title=ft.Text("Ödeme Bildirimini Reddet"),
+            scrollable=True,
             content=ft.Column(tight=True, spacing=8, controls=[reason_f]),
             actions=[
                 ft.TextButton(content="Vazgeç", on_click=lambda _ev: app.page.pop_dialog()),
@@ -250,23 +258,76 @@ def build_odemeler_screen(app: Any, preselect_due_id: int | None = None) -> ft.C
         )
         app.page.show_dialog(dlg)
 
-    async def _view_attachment(req_id: int) -> None:
+    async def _share_or_open_attachment(saved: Path) -> None:
+        try:
+            share_srv = ft.Share()
+            app.register_service(share_srv)
+            await share_srv.share_files(
+                [ft.ShareFile(path=str(saved), name=saved.name)],
+                title="Ödeme Dekontu",
+            )
+        except Exception:
+            if sys.platform.startswith("win"):
+                os.startfile(str(saved))  # type: ignore[attr-defined]
+        ui.show_snack(app.page, f"Dekont hazırlandı: {saved.name}", kind="success")
+
+    def _open_attachment_preview(req_id: int) -> None:
         try:
             raw, fname = app.api.download_attachment(req_id)
             saved = _save_temp_file(raw, fname)
-            try:
-                share_srv = ft.Share()
-                app.register_service(share_srv)
-                await share_srv.share_files(
-                    [ft.ShareFile(path=str(saved), name=saved.name)],
-                    title="Ödeme Dekontu",
-                )
-            except Exception:
-                if sys.platform.startswith("win"):
-                    os.startfile(str(saved))  # type: ignore[attr-defined]
-            ui.show_snack(app.page, f"Dekont indirildi: {saved.name}", kind="success")
         except ApiError as exc:
             ui.show_snack(app.page, exc.message, kind="error")
+            return
+
+        preview_box = ft.Container(
+            height=240,
+            border_radius=ft.BorderRadius.all(14),
+            bgcolor=theme.SURFACE_ALT,
+            border=ft.Border.all(1, theme.BORDER),
+            padding=ft.Padding.all(6),
+            alignment=ft.Alignment.CENTER,
+            clip_behavior=ft.ClipBehavior.ANTI_ALIAS,
+            content=ft.Image(
+                src=raw,
+                height=228,
+                fit=ft.BoxFit.CONTAIN,
+                error_content=ft.Text(
+                    "Dekont görseli önizlenemedi; Paylaş / İndir ile açabilirsiniz.",
+                    size=12,
+                    color=theme.TEXT_MUTED,
+                    text_align=ft.TextAlign.CENTER,
+                ),
+            ),
+        )
+
+        dlg = ft.AlertDialog(
+            bgcolor=theme.SURFACE,
+            title=ft.Text("Dekont Önizlemesi", size=16, weight=ft.FontWeight.W_700, color=theme.PRIMARY),
+            scrollable=True,
+            content=ft.Column(
+                tight=True,
+                spacing=10,
+                controls=[
+                    preview_box,
+                    ft.Text(
+                        f"Dosya: {saved.name}",
+                        size=11.5,
+                        color=theme.TEXT_MUTED,
+                        max_lines=1,
+                        overflow=ft.TextOverflow.ELLIPSIS,
+                    ),
+                ],
+            ),
+            actions=[
+                ft.TextButton(content="Kapat", on_click=lambda _ev: app.page.pop_dialog()),
+                ui.secondary_button(
+                    "Paylaş / İndir",
+                    icon=ft.Icons.SHARE_OUTLINED,
+                    on_click=lambda _ev, p=saved: app.page.run_task(_share_or_open_attachment, p),
+                ),
+            ],
+        )
+        app.page.show_dialog(dlg)
 
     def _build_resident_form() -> ft.Control:
         open_dues = [d for d in state["dues"] if int(d.get("remaining_kurus", 0)) > 0]
@@ -521,13 +582,17 @@ def build_odemeler_screen(app: Any, preselect_due_id: int | None = None) -> ft.C
                                 color=theme.DANGER_FG,
                             )
                         )
-                    action_row: list[ft.Control] = []
                     if req.get("has_attachment"):
-                        action_row.append(
-                            ui.secondary_button(
-                                "Dekontu Aç",
-                                icon=ft.Icons.IMAGE_OUTLINED,
-                                on_click=lambda _e, rid=int(req["id"]): app.page.run_task(_view_attachment, rid),
+                        req_controls.append(
+                            ft.Row(
+                                controls=[
+                                    ui.secondary_button(
+                                        "Dekontu Önizle",
+                                        icon=ft.Icons.IMAGE_OUTLINED,
+                                        expand=True,
+                                        on_click=lambda _e, rid=int(req["id"]): _open_attachment_preview(rid),
+                                    ),
+                                ],
                             )
                         )
                     if role == "ADMIN" and st == "PENDING":
@@ -538,21 +603,22 @@ def build_odemeler_screen(app: Any, preselect_due_id: int | None = None) -> ft.C
                             expand=True,
                         )
                         approve_btn.on_click = lambda _e, rid=int(req["id"]), b=approve_btn: _approve_request(rid, b)
-                        action_row.extend(
-                            [
-                                approve_btn,
-                                ui.primary_button(
-                                    "Reddet",
-                                    icon=ft.Icons.CLOSE,
-                                    bgcolor=theme.DANGER_FG,
-                                    expand=True,
-                                    on_click=lambda _e, rid=int(req["id"]): _open_reject_dialog(rid),
-                                ),
-                            ]
+                        req_controls.append(
+                            ft.Row(
+                                spacing=8,
+                                controls=[
+                                    approve_btn,
+                                    ui.primary_button(
+                                        "Reddet",
+                                        icon=ft.Icons.CLOSE,
+                                        bgcolor=theme.DANGER_FG,
+                                        expand=True,
+                                        on_click=lambda _e, rid=int(req["id"]): _open_reject_dialog(rid),
+                                    ),
+                                ],
+                            )
                         )
-                    if action_row:
-                        req_controls.append(ft.Row(spacing=8, wrap=True, controls=action_row))
-                    controls.append(ui.info_card(ft.Column(spacing=6, controls=req_controls), padding=12))
+                    controls.append(ui.info_card(ft.Column(spacing=8, controls=req_controls), padding=12))
 
         if role == "ADMIN":
             controls.append(_build_admin_manual_form())

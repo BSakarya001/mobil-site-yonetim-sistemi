@@ -114,7 +114,7 @@ def build_talepler_screen(app: Any) -> ft.Control:
         dlg = ft.AlertDialog(
             title=ft.Text("Yeni Arıza / Şikâyet Talebi"),
             scrollable=True,
-            content=ft.Column(tight=True, spacing=10, width=330, controls=dlg_controls),
+            content=ft.Column(tight=True, spacing=10, controls=dlg_controls),
             actions=[
                 ft.TextButton(content="Vazgeç", on_click=lambda _ev: app.page.pop_dialog()),
                 save_btn,
@@ -166,7 +166,6 @@ def build_talepler_screen(app: Any) -> ft.Control:
             content=ft.Column(
                 tight=True,
                 spacing=10,
-                width=330,
                 controls=[
                     ft.Text(str(ticket.get("title", "")), size=14, weight=ft.FontWeight.BOLD, color=theme.PRIMARY),
                     ft.Text(str(ticket.get("description", "")), size=12, color=theme.TEXT_MUTED),

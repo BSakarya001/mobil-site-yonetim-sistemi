@@ -107,7 +107,6 @@ def build_finans_screen(app: Any) -> ft.Control:
             content=ft.Column(
                 tight=True,
                 spacing=10,
-                width=330,
                 controls=[
                     ft.Text(
                         "Aidat tahsilatları ödeme onayında otomatik gelir olarak kaydedilir; buradan yalnızca manuel gelir/gider girin.",

@@ -63,7 +63,6 @@ def show_snack(page: ft.Page, message: str, *, kind: str = "info") -> None:
         content=ft.Text(message, color=fg, size=12.5, weight=ft.FontWeight.W_500),
         bgcolor=bg,
         behavior=ft.SnackBarBehavior.FLOATING,
-        width=376,
         duration=2600,
         shape=ft.RoundedRectangleBorder(radius=14),
         show_close_icon=True,

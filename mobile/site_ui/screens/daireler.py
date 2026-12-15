@@ -62,6 +62,7 @@ def build_daireler_screen(app: Any) -> ft.Control:
         save_btn.on_click = _submit
         dlg = ft.AlertDialog(
             title=ft.Text("Yeni Blok Ekle"),
+            scrollable=True,
             content=ft.Column(tight=True, spacing=10, controls=[name_field]),
             actions=[
                 ft.TextButton(content="Vazgeç", on_click=lambda _ev: app.page.pop_dialog()),
@@ -115,6 +116,7 @@ def build_daireler_screen(app: Any) -> ft.Control:
         save_btn.on_click = _submit
         dlg = ft.AlertDialog(
             title=ft.Text("Yeni Daire Ekle"),
+            scrollable=True,
             content=ft.Column(tight=True, spacing=10, controls=[block_dd, num_field, floor_field]),
             actions=[
                 ft.TextButton(content="Vazgeç", on_click=lambda _ev: app.page.pop_dialog()),
@@ -153,6 +155,7 @@ def build_daireler_screen(app: Any) -> ft.Control:
         save_btn.on_click = _submit
         dlg = ft.AlertDialog(
             title=ft.Text("Yeni Site Sakini Hesabı"),
+            scrollable=True,
             content=ft.Column(
                 tight=True,
                 spacing=10,
@@ -293,7 +296,6 @@ def build_daireler_screen(app: Any) -> ft.Control:
             content=ft.Column(
                 tight=True,
                 spacing=10,
-                width=340,
                 controls=[
                     relations_col,
                     ft.Divider(height=1),

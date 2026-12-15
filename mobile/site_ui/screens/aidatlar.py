@@ -85,6 +85,7 @@ def build_aidatlar_screen(app: Any) -> ft.Control:
         submit_btn.on_click = _submit
         dlg = ft.AlertDialog(
             title=ft.Text("Toplu Aidat Tahakkuku"),
+            scrollable=True,
             content=ft.Column(
                 tight=True,
                 spacing=10,

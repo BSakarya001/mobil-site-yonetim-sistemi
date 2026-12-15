@@ -148,9 +148,33 @@ def build_giris_screen(app: Any) -> ft.Control:
             value=app.api.base_url,
         )
         demo_sw = ft.Switch(
-            label="Çevrimdışı DEMO Modu (yalnız geliştirme)",
             value=app.api.demo_mode,
             active_color=theme.WARNING_FG,
+        )
+        demo_row = ft.Row(
+            alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+            spacing=8,
+            controls=[
+                ft.Column(
+                    spacing=2,
+                    expand=True,
+                    controls=[
+                        ft.Text(
+                            "Çevrimdışı DEMO Modu",
+                            size=13,
+                            weight=ft.FontWeight.W_600,
+                            color=theme.PRIMARY,
+                        ),
+                        ft.Text(
+                            "Yalnız geliştirme testi için",
+                            size=11,
+                            color=theme.TEXT_MUTED,
+                        ),
+                    ],
+                ),
+                demo_sw,
+            ],
         )
         probe_lbl = ft.Text("", size=11.5, color=theme.TEXT_MUTED)
 
@@ -187,6 +211,7 @@ def build_giris_screen(app: Any) -> ft.Control:
 
         dlg = ft.AlertDialog(
             bgcolor=theme.SURFACE,
+            scrollable=True,
             title=ft.Text(
                 "Sunucu & Bağlantı",
                 size=18,
@@ -197,7 +222,6 @@ def build_giris_screen(app: Any) -> ft.Control:
             content=ft.Column(
                 tight=True,
                 spacing=12,
-                width=330,
                 controls=[
                     ft.Text(
                         "Merkezi FastAPI sunucusunun adresini buradan yapılandırabilirsiniz. "
@@ -206,15 +230,19 @@ def build_giris_screen(app: Any) -> ft.Control:
                         color=theme.TEXT_SECONDARY,
                     ),
                     ft.Row(controls=[url_f]),
-                    ui.secondary_button(
-                        "Bağlantıyı Test Et",
-                        icon=ft.Icons.HEALTH_AND_SAFETY_OUTLINED,
-                        expand=True,
-                        on_click=_test_conn,
+                    ft.Row(
+                        controls=[
+                            ui.secondary_button(
+                                "Bağlantıyı Test Et",
+                                icon=ft.Icons.HEALTH_AND_SAFETY_OUTLINED,
+                                expand=True,
+                                on_click=_test_conn,
+                            ),
+                        ],
                     ),
                     probe_lbl,
                     ft.Divider(height=1, color=theme.BORDER_SUBTLE),
-                    demo_sw,
+                    demo_row,
                 ],
             ),
             actions=[
