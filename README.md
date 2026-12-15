@@ -1,254 +1,209 @@
-# mobil-site-yonetim-sistemi
+# Mobil Site Yönetim Sistemi (`mobil-site-yonetim-sistemi`)
 
-Python, Flet, FastAPI ve SQLite tabanlı; aidat, daire, gelir-gider yönetimi, QR kodlu makbuz ve finansal analiz özelliklerine sahip **Mobil Site Yönetim Sistemi**.
+Python, Flet, FastAPI ve SQLite tabanlı; aidat tahakkuku, ödeme bildirimi ve onayı, gelir-gider yönetimi, **QR kodlu PDF tahsilat makbuzu + merkezi belge doğrulaması**, arıza/duyuru iletişimi ve aylık finansal veri analizi özelliklerine sahip mobil istemci-sunucu sistemi.
 
-> **Proje Durumu (2026-12-12):** Geliştirici A (Büşra — `BSakarya001`) sorumluluğundaki merkezi FastAPI backend, SQLite veritabanı, kimlik/yetki güvenliği, aidat/ödeme/finans iş kuralları, Türkçe QR kodlu PDF makbuz ve merkezi doğrulama sistemi, otomatik testler (`24 passed`), CI iş akışı ve backend dokümantasyonu tamamlanmıştır. Geliştirici B (Solin — `solinss`) sorumluluğundaki Flet mobil arayüzü, Android APK üretimi, arıza/duyuru API uç noktaları ve CSV/EDA/tahmin modeli çalışmaları `feat/devB-mobile` dalında sürdürülecektir.
+> **Entegrasyon Durumu (`integration/merge-a-b` — 2026-12-15):** Geliştirici A (**Büşra — `BSakarya001`**) sorumluluğundaki merkezi FastAPI backend, SQLite veritabanı, güvenlik, finans ve QR PDF sistemi ile Geliştirici B (**Solin — `solinss`**) sorumluluğundaki Flet 1.1.4 mobil uygulaması, arıza/duyuru iletişim API'si (`src/api_iletisim.py`), yapay aylık finansal veri analizi (`data/ornek.csv`, `src/veri.py`, `src/model.py`, `notebooks/kesif.ipynb`) bu entegrasyon dalında birleştirilmiştir. Fiziksel Android telefon kurulum ve yerleşik kamera QR tarama testleri (`AND-01..AND-09`) iki geliştirici tarafından birlikte gerçekleştirilecektir (**BEKLİYOR**).
 
 ---
 
-## 1. Proje Adı
+## 1. Proje Adı, Özeti, Problem Tanımı ve Amacı
 
-**Mobil Site Yönetim Sistemi** (`mobil-site-yonetim-sistemi`)
+Konut sitelerinde aidat takibi, kısmi ödemeler, banka dekontlarının kontrolü, kasa bakiyesi hesaplama ve makbuz doğrulama süreçlerinin dağınık tablolarda yürütülmesi çift kayıt, hatalı borç bakiyesi, yetkisiz erişim ve şeffaflık eksikliğine yol açar.
 
-## 2. Proje Özeti
+**Projenin Amacı:**
+- **Site Yöneticisinin (`ADMIN`):** Blok, daire, sakin (malik/kiracı), toplu aidat, ödeme onay/reddi, manuel tahsilat, gelir-gider, arıza talebi ve duyuruları merkezi sunucu üzerinden hatasız yönetmesini sağlamak,
+- **Site Sakininin (`RESIDENT`):** Yalnızca kendi aktif dairesine ait borçları görmesini, havale/EFT bildirimi ve isteğe bağlı JPEG/PNG dekont yüklemesini, onaylanan ödemeler için QR kodlu PDF tahsilat makbuzu indirmesini ve arıza/şikâyet talebi açmasını sağlamak,
+- **Denetçinin (`AUDITOR`):** Tüm finansal kayıtları değiştirme yetkisi olmadan salt okunur biçimde inceleyebilmesini sağlamak,
+- **Merkezi QR Belge Doğrulaması (P0):** Üretilen her PDF tahsilat makbuzunun telefon kamerasıyla okutulan gerçek QR kod veya alternatif doğrulama kodu üzerinden merkezi sunucuda doğrulanabilmesini sağlamak,
+- **Veri Analizi ve Gider Tahmini:** Yapay 24 aylık site finansal verisi üzerinde veri temizleme, keşifsel veri analizi (EDA) ve açıklanabilir hareketli ortalama gider tahmin modeli (`GiderTahminModeli`) sunmaktır.
 
-Bu proje, bir konut sitesindeki aidat tahakkuku, ödeme bildirimi, yönetici onay/reddi, gelir-gider takibi, finansal raporlama, QR kodlu PDF tahsilat makbuzu üretimi ve merkezi belge doğrulaması süreçlerini tek bir merkezi sunucu üzerinden yöneten, tamamen Python tabanlı bir istemci-sunucu sistemidir.
+---
 
-## 3. Problem Tanımı
-
-Konut sitelerinde aidat takibi, kısmi ödemeler, banka dekontlarının kontrolü, kasa bakiyesi hesaplama ve makbuz doğrulama işlemleri çoğunlukla dağınık tablolarda veya mesajlaşma uygulamalarında yürütülmektedir. Bu durum çift kayıt, hatalı borç bakiyesi, yetkisiz veri erişimi ve şeffaflık eksikliğine yol açmaktadır.
-
-## 4. Projenin Amacı
-
-- Site yöneticisinin blokları, daireleri, sakinleri, aylık aidatları, tahsilatları ve gelir-giderleri hatasız ve denetlenebilir biçimde yönetmesini sağlamak,
-- Site sakininin yalnızca kendi dairesine ait borçları görmesini, havale/EFT ödeme bildirimi ile dekont yüklemesini ve onaylanan ödemeler için QR kodlu PDF tahsilat makbuzu almasını sağlamak,
-- Denetçinin finansal kayıtları değiştirme yetkisi olmadan salt okunur biçimde inceleyebilmesini sağlamak,
-- Üretilen her makbuzun telefon kamerasıyla okutulan gerçek bir QR kod üzerinden merkezi sunucuda doğrulanabilmesini sağlamaktır.
-
-## 5. Projenin Kapsamı
+## 2. Kapsam ve Gerçek Durum Tablosu
 
 | Modül / Özellik | Sorumlu | Durum |
 |---|---|---|
 | Merkezi FastAPI backend, Swagger/OpenAPI ve sağlık kontrolü | Geliştirici A | **Tamamlandı** |
-| 12 tabloluk SQLite veritabanı, şema sürümü, idempotent seed, yedek/geri yükleme | Geliştirici A | **Tamamlandı** |
+| 12 tabloluk SQLite veritabanı, şema sürümü, idempotent seed, online yedek/geri yükleme | Geliştirici A | **Tamamlandı** |
 | Argon2 parola özetleme, HS256 JWT, 3 rol ve daire bazlı yetkilendirme | Geliştirici A | **Tamamlandı** |
 | Blok, daire, sakin (malik/kiracı) ve geçmiş ilişki yönetimi | Geliştirici A | **Tamamlandı** |
 | Toplu aidat tahakkuku, borç durumu (`PAID`/`OVERDUE`/`PARTIAL`/`UNPAID`) | Geliştirici A | **Tamamlandı** |
-| Ödeme bildirimi, güvenli dekont yükleme, atomik onay/red, manuel ödeme | Geliştirici A | **Tamamlandı** |
+| Ödeme bildirimi, güvenli dekont yükleme, atomik onay/red, manuel tahsilat | Geliştirici A | **Tamamlandı** |
 | Gelir-gider defteri, kasa bakiyesi, tahsilat oranı, aylık karşılaştırma | Geliştirici A | **Tamamlandı** |
 | ReportLab Türkçe QR kodlu PDF makbuz ve merkezi doğrulama (JSON + HTML) | Geliştirici A | **Tamamlandı** |
-| Otomatik backend testleri (`pytest`) ve GitHub Actions CI | Geliştirici A | **Tamamlandı** |
-| Arıza/talep ve duyuru API (`src/api_iletisim.py`) — DB ve router altyapısı hazır | Geliştirici B | **Bekliyor** |
-| Flet Android mobil istemci (`main.py`, `mobile/`), fiziksel telefon QR testi ve APK | Geliştirici B | **Bekliyor** |
-| Örnek CSV, veri temizleme, gider tahmin modeli ve keşif notebook (`kesif.ipynb`) | Geliştirici B | **Bekliyor** |
+| Arıza/talep ve duyuru API (`src/api_iletisim.py`) + otomatik router bağlantısı | Geliştirici B | **Tamamlandı** |
+| Flet 1.1.4 mobil istemci (`main.py`, `mobile/`), 10 rol bazlı ekran, 2026 koyu tema | Geliştirici B | **Tamamlandı** |
+| Yapay aylık CSV, veri temizleme, `GiderTahminModeli(w=3)` ve EDA Notebook | Geliştirici B | **Tamamlandı** |
+| Birleşik otomatik testler (`pytest`) ve GitHub Actions CI | Geliştirici A + B | **Tamamlandı** |
+| Android APK derlemesi (`MobilSiteYonetim-v1.0.0.apk`, `aapt2` raporlandı) | Geliştirici B | **Raporlandı (Nihai birleştirme sonrası yeniden derleme önerilir)** |
+| Fiziksel Android telefon kurulumu, yerleşik kamera QR taraması (`AND-01..AND-09`) | Geliştirici A + B | **Bekliyor** |
 
-> **Kapsam Dışı:** Gerçek banka/sanal POS entegrasyonu, gerçek para transferi, yasal e-fatura düzenleme ve otomatik hukuki gecikme faizi MVP kapsamında değildir.
+> **Kapsam Dışı:** Gerçek banka/sanal POS entegrasyonu, gerçek para transferi, yasal e-fatura düzenleme, otomatik hukuki gecikme faizi ve uygulama içi özel kamera QR tarayıcısı (yerleşik telefon kamerası kullanılır) MVP kapsamı dışındadır.
 
-## 6. Kullanılan Teknolojiler
+---
 
-- **Programlama Dili:** Python
-- **Backend API:** FastAPI + Uvicorn + Pydantic v2
-- **Veritabanı:** SQLite 3 (Python standart `sqlite3` modülü — ORM kullanılmadan parametreli SQL)
-- **Güvenlik ve Kimlik:** `PyJWT` (HS256), `pwdlib[argon2]` (`argon2-cffi`)
-- **PDF ve QR Kod:** `ReportLab` (Türkçe TrueType font + yerleşik `QrCodeWidget`)
-- **Dosya Yükleme ve Yapılandırma:** `python-multipart`, `python-dotenv`, `tzdata`
-- **Test ve CI:** `pytest`, `httpx` (FastAPI `TestClient`), GitHub Actions
-- **Mobil İstemci (Geliştirici B):** Flet + HTTPX
+## 3. Kullanılan Teknolojiler, Sürümler ve Seçim Gerekçeleri
 
-## 7. Teknoloji Sürümleri
+- **Python `3.12.10`:** İki geliştirici makinesinde ve GitHub Actions CI'da eşitlenen sürüm.
+- **FastAPI `0.168.0` + Uvicorn `0.56.0` + Pydantic `2.14.4`:** Merkezi HTTP API, `StrictInt` + `extra="forbid"` girdi doğrulama, Swagger/OpenAPI.
+- **SQLite 3 (standart `sqlite3`):** Ek veritabanı sunucusu veya Docker gerektirmeden `PRAGMA foreign_keys=ON`, `WAL`, `BEGIN IMMEDIATE` atomik kilitleme ve `Connection.backup()` online yedekleme.
+- **PyJWT `2.15.1` + `pwdlib[argon2]==0.4.2` (`argon2-cffi==25.1.0`):** Argon2 parola özetleme ve sabit HS256 algoritmalı JWT.
+- **ReportLab `5.1.3`:** Türkçe TrueType fontlu A4 tahsilat makbuzu PDF üretimi ve yerleşik vektörel `QrCodeWidget`.
+- **Flet `1.1.4` + HTTPX `0.29.0`:** Python ile Android/masaüstü mobil istemci ve merkezi API iletişimi (`mobile/requirements.txt` içinde izole).
+- **Pandas + Matplotlib + Jupyter/ipykernel:** Veri temizleme (`src/veri.py`), gider tahmin modeli (`src/model.py`) ve keşifsel veri analizi (`notebooks/kesif.ipynb`); Android APK paketine dahil edilmez.
+- **Pytest `9.2.0` + GitHub Actions:** Birleşik otomatik testler ve sürekli entegrasyon.
 
-Aşağıdaki sürümler Windows üzerinde **Python 3.12.10** ile `.venv` ortamında kurularak gerçek testlerle doğrulanmış ve [`requirements.txt`](requirements.txt) dosyasına sabitlenmiştir:
+---
 
-| Paket / Araç | Doğrulanan Sürüm |
-|---|---|
-| Python | `3.12.10` |
-| `fastapi` | `0.168.0` |
-| `uvicorn` | `0.56.0` |
-| `pydantic` | `2.14.4` |
-| `PyJWT` | `2.15.1` |
-| `pwdlib[argon2]` | `0.4.2` |
-| `argon2-cffi` | `25.1.0` |
-| `python-multipart` | `0.0.34` |
-| `python-dotenv` | `1.2.4` |
-| `reportlab` | `5.1.3` |
-| `httpx` | `0.29.0` |
-| `tzdata` | `2026.6` |
-| `pytest` | `9.2.0` |
-
-## 8. Teknoloji Seçimlerinin Gerekçeleri
-
-- **FastAPI + Pydantic:** Otomatik girdi doğrulama, `StrictInt` ile `float` engelleme ve yerleşik Swagger/OpenAPI dokümantasyonu sunar.
-- **Doğrudan `sqlite3`:** Düşük donanımlı geliştirme bilgisayarında ek veritabanı sunucusu veya Docker gerektirmeden `BEGIN IMMEDIATE` atomik kilitleme, `FOREIGN KEY`, `UNIQUE`, `CHECK` kısıtları ve `Connection.backup()` online yedekleme sağlar.
-- **Argon2 + HS256 JWT:** Modern parola özetleme standardı Argon2 ile kaba kuvvet saldırılarına karşı direnç; sabit HS256 algoritmalı kısa ömürlü JWT ile durumsuz API oturumu sağlar.
-- **ReportLab:** Ek sistem ikilisi veya harici QR kütüphanesi gerektirmeden hem Türkçe TrueType PDF hem de gerçek taranabilir vektörel QR kod üretir.
-
-## 9. Sistem Mimarisi
-
-Sistem **tek merkezi istemci-sunucu** mimarisiyle tasarlanmıştır. Mobil cihazlar (Yönetici, Sakin, Denetçi) yerel SQLite veritabanı tutmaz; tüm veri okuma, yazma, ödeme onayı ve dosya indirme işlemleri merkezi FastAPI sunucusu üzerinden gerçekleşir. Dekont görselleri ve PDF makbuzlar herkese açık statik dizinde değil, yalnızca yetkili API uç noktalarından erişilebilen özel `runtime/private_files/` dizininde saklanır.
-
-## 10. Mermaid Mimari Diyagramı
+## 4. Sistem Mimarisi (Mermaid)
 
 ```mermaid
 flowchart TD
-    Y[Yönetici — Flet Android] --> API[FastAPI Merkezi Sunucu /api/v1]
-    S[Site Sakini — Flet Android] --> API
-    D[Denetçi — Flet Android] --> API
+    Y[Yönetici — Flet Android] --> UI[Flet Python İstemcisi]
+    S[Site Sakini — Flet Android] --> UI
+    D[Denetçi — Flet Android] --> UI
+    UI -->|HTTPX JSON / Multipart; dağıtımda HTTPS| API[FastAPI Merkezi Sunucu /api/v1]
     CAM[Telefon Kamerası / Tarayıcı] -->|GET /verify/receipts/token| API
-    API --> AUTH[Kimlik, JWT, Rol ve Daire Yetkisi]
-    AUTH --> SRV[İş Kuralları ve Atomik Servisler]
+    API --> AUTH[Argon2 / HS256 JWT / Rol ve Daire Yetkisi]
+    AUTH --> SRV[İş Kuralları + api_iletisim.py]
     SRV --> DB[(Tek Merkezi SQLite — WAL)]
-    SRV --> PDF[ReportLab QR PDF Üretici]
+    SRV --> PDF[ReportLab Türkçe QR PDF]
     SRV --> FILES[Özel Dekont ve PDF Deposu]
+    CSV[data/ornek.csv] --> DATA[src/veri.py]
+    DATA --> MODEL[src/model.py]
+    DATA --> NB[notebooks/kesif.ipynb]
+    MODEL --> NB
 ```
 
-## 11. Proje Klasör Yapısı
+Mobil cihazlar doğrudan SQLite'a bağlanmaz; tüm okuma/yazma işlemleri merkezi FastAPI sunucusu üzerinden yürütülür.
 
-Hocamızın istediği temel Python proje iskeleti ve teknik şartnamedeki genişletilmiş modüler yapı korunmuştur:
+---
+
+## 5. Proje Klasör Yapısı ve Hocanın İskeletine Uyum
+
+Hocamızın istediği 11 zorunlu Python proje iskeleti öğesi (`README.md`, `requirements.txt`, `.gitignore`, `main.py`, `data/ornek.csv`, `src/__init__.py`, `src/veri.py`, `src/model.py`, `src/utils.py`, `tests/test_veri.py`, `notebooks/kesif.ipynb`) eksiksiz korunmuştur:
 
 ```text
 mobil-site-yonetim-sistemi/
-├── README.md
-├── requirements.txt
-├── .gitignore
-├── .env.example
+├── README.md                              # [A+B] A'dan Z'ye birleşik dokümantasyon
+├── requirements.txt                       # [O] Birleşik backend + analiz + test + mobil referansı
+├── .gitignore                             # [O] .venv, .env, *.db*, runtime/, *.apk, *.keystore hariç
+├── .env.example                           # [A] Güvenli yer tutuculu ortam değişkenleri
+├── main.py                                # [B] Depo kökünden Flet istemcisini başlatır
 ├── data/
-│   └── ornek_daireler.csv                # [A] Örnek daire veri seti
+│   ├── ornek.csv                          # [B] 24 aylık yapay finansal veri seti (EDA/model)
+│   ├── ornek_daireler.csv                 # [A] Örnek daire listesi
+│   └── ciktilar/.gitkeep                  # [B] Yerel analiz çıktıları (Git dışında)
 ├── src/
-│   ├── __init__.py                       # [A] Paket tanımı
-│   ├── utils.py                          # [A] Yapılandırma, para/tarih, dosya güvenliği, log
-│   ├── db.py                             # [A] SQLite şema, transaction, seed, online backup
-│   ├── security.py                       # [A] Argon2, JWT, rol/daire yetkisi, hız sınırı
-│   ├── schemas.py                        # [A] Pydantic v2 istek/yanıt modelleri
-│   ├── fatura.py                         # [A] Türkçe QR kodlu PDF ve doğrulama HTML sayfası
-│   ├── services.py                       # [A] Site, aidat, ödeme, finans ve doğrulama kuralları
-│   └── api.py                            # [A] FastAPI uç noktaları ve hata yönetimi
+│   ├── __init__.py                        # [A] Paket tanımı
+│   ├── utils.py                           # [A] Yapılandırma, kuruş/Decimal, tarih, dosya güvenliği
+│   ├── db.py                              # [A] 12 tabloluk SQLite şema, seed, online backup/restore
+│   ├── security.py                        # [A] Argon2, HS256 JWT, rol/daire yetkisi, hız sınırı
+│   ├── schemas.py                         # [A] Pydantic v2 istek/yanıt modelleri
+│   ├── fatura.py                          # [A] Türkçe QR kodlu PDF ve doğrulama HTML sayfası
+│   ├── services.py                        # [A] Site, aidat, ödeme, finans ve doğrulama kuralları
+│   ├── api.py                             # [A] FastAPI uygulaması + api_iletisim router bağlantısı
+│   ├── api_iletisim.py                    # [B] Arıza/talep ve duyuru router'ı
+│   ├── veri.py                            # [B] CSV yükleme, doğrulama ve temizleme
+│   └── model.py                           # [B] GiderTahminModeli(window=3) + kronolojik değerlendirme
+├── mobile/
+│   ├── main.py                            # [B] Bağımsız Android APK giriş noktası
+│   ├── pyproject.toml                     # [B] Flet APK derleme ayarları (yalnız INTERNET izni)
+│   ├── requirements.txt                   # [B] Yalnız mobil bağımlılıklar (flet, httpx)
+│   ├── assets/                            # [B] login_hero.jpg, app_logo.jpg, icon.png
+│   └── site_ui/                           # [B] app.py, api_client.py, navigation.py, theme.py, 10 ekran
 ├── tests/
-│   ├── conftest.py                       # [A] Geçici DB ve dosya dizini test fixture'ları
-│   ├── test_auth.py                      # [A] Kimlik, JWT, yetki, SQLi testleri
-│   ├── test_finans.py                    # [A] Site, aidat, ödeme, eş zamanlı onay, rollback, yedek
-│   ├── test_makbuz_qr.py                 # [A] PDF, Türkçe font, QR doğrulama, gizlilik, regenerate
-│   └── test_api.py                       # [A] Sağlık, Swagger, dekont dosya güvenliği, path traversal
+│   ├── conftest.py                        # [A] Geçici SQLite ve dosya dizini fixture'ları
+│   ├── test_auth.py                       # [A] Kimlik, JWT, rol/daire yetkisi, SQLi (9 test)
+│   ├── test_finans.py                     # [A] Site, aidat, ödeme, eş zamanlı onay, rollback, yedek (7 test)
+│   ├── test_makbuz_qr.py                  # [A] PDF, Türkçe font, QR doğrulama, gizlilik, regenerate (4 test)
+│   ├── test_api.py                        # [A] Sağlık, Swagger, dosya güvenliği, yol geçişi (4 test)
+│   ├── test_veri.py                       # [B] CSV yükleme ve temizleme testleri (10 test)
+│   ├── test_model.py                      # [B] Gider tahmin modeli testleri (7 test)
+│   ├── test_iletisim.py                   # [B] Arıza/talep ve duyuru yetki/durum testleri (4 test)
+│   └── test_e2e_client.py                 # [A+B] Kalıcı SiteApiClient ↔ FastAPI entegrasyon testleri
+├── notebooks/
+│   └── kesif.ipynb                        # [B] Keşifsel veri analizi (EDA), grafikler ve MAE değerlendirmesi
 ├── docs/
-│   ├── ANA_TEKNIK_SARTNAME.md            # [O] Ana teknik şartname (v1.1)
-│   ├── API_SOZLESMESI.md                 # [O] API uç noktaları, şemalar ve hata kodları
-│   ├── VERITABANI.md                     # [A] Tablo sözlüğü, ER diyagramı, yedekleme
-│   ├── GELISTIRICI_B_ENTEGRASYON_REHBERI.md # [A] Geliştirici B için entegrasyon rehberi
-│   ├── GELISTIRME_GUNLUGU.md             # [O] Gerçek geliştirme günlüğü
-│   └── TEST_RAPORU.md                    # [O] Gerçek otomatik test raporu
-└── .github/
-    └── workflows/
-        └── tests.yml                     # [A] GitHub Actions otomatik Pytest CI
+│   ├── ANA_TEKNIK_SARTNAME.md             # [O] Ana teknik şartname (v1.1)
+│   ├── API_SOZLESMESI.md                  # [O] Tüm API uç noktaları, şemalar ve hata kodları
+│   ├── VERITABANI.md                      # [A] Tablo sözlüğü, ER diyagramı, yedekleme
+│   ├── GELISTIRICI_B_ENTEGRASYON_REHBERI.md # [A] Mobil ve iletişim entegrasyon rehberi
+│   ├── GELISTIRME_GUNLUGU.md              # [O] Gerçek tarihli ortak geliştirme günlüğü
+│   ├── TEST_RAPORU.md                     # [O] Birleşik test, CI, APK ve Android kabul raporu
+│   └── ekranlar/.gitkeep                  # [B] Fiziksel cihaz ekran görüntüleri
+└── .github/workflows/tests.yml            # [A+B] Python 3.12 + Türkçe font + tam Pytest CI
 ```
 
-> **Not:** `main.py`, `data/ornek.csv`, `src/veri.py`, `src/model.py`, `src/api_iletisim.py`, `tests/test_veri.py`, `notebooks/kesif.ipynb` ve `mobile/` klasörü Geliştirici B'nin sorumluluğundadır ve Geliştirici A tarafından oluşturulmamıştır/değiştirilmemiştir.
+---
 
-## 12. Dosyaların Görevleri
+## 6. Kurulum ve Çalıştırma (Windows PowerShell)
 
-- [`src/utils.py`](src/utils.py): `.env` yapılandırması, `float` yasaklı `tl_to_kurus`/`kurus_to_tl_str`, tarih doğrulama, JPEG/PNG magic-byte doğrulaması, yol geçişi korumalı `safe_private_path`, güvenli loglama ve `AppError`.
-- [`src/db.py`](src/db.py): 12 tabloluk SQLite şeması (`PRAGMA user_version=1`), `BEGIN IMMEDIATE` atomik transaction yöneticisi, tekrar çalıştırılabilir `--init-demo` seed ve `sqlite3.Connection.backup()` yedekleme/geri yükleme CLI'ı.
-- [`src/security.py`](src/security.py): Argon2 parola özetleme, HS256 JWT üretimi/doğrulaması, `get_current_user`, `require_roles`, `ensure_apartment_access` ve kayan pencere hız sınırlayıcı.
-- [`src/schemas.py`](src/schemas.py): `extra="forbid"` ve `StrictInt` doğrulamalı Pydantic v2 modelleri.
-- [`src/fatura.py`](src/fatura.py): Türkçe TrueType fontlu A4 kurumsal PDF tahsilat makbuzu, gerçek ReportLab QR kod çizimi ve Türkçe doğrulama HTML sayfası.
-- [`src/services.py`](src/services.py): Tüm iş kuralları, atomik ödeme onayı, gelir-gider ve özet rapor hesaplamaları.
-- [`src/api.py`](src/api.py): FastAPI uygulaması, ortak hata yakalayıcılar, CORS, akışlı dosya boyutu sınırı ve Geliştirici B'nin `api_iletisim.router` otomatik bağlantı noktası.
-
-## 13. Python Kurulum Gereksinimleri
-
-- **Python 3.12** (doğrulanan sürüm: `3.12.10`)
-- **Git** (sürüm kontrolü için)
-- **İşletim Sistemi:** Windows 10/11 (PowerShell) veya Linux/macOS. Android emülatörü, Docker veya harici DB sunucusu gerekmez.
-
-## 14. GitHub Clone İşlemleri
+### 6.1. Depo, Sanal Ortam ve Bağımlılıklar
 
 ```powershell
 git clone https://github.com/BSakarya001/mobil-site-yonetim-sistemi.git
 cd mobil-site-yonetim-sistemi
-git checkout feat/devA-backend
-```
-
-## 15. Sanal Ortam Kurulumu
-
-Windows'ta PowerShell güvenlik politikasını değiştirmeden doğrudan `.venv\Scripts\python.exe` kullanılır:
-
-```powershell
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install --upgrade pip
-```
-
-## 16. Bağımlılıkların Kurulması
-
-```powershell
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-```
-
-## 17. Ortam Değişkenleri
-
-[` .env.example`](.env.example) dosyasını `.env` olarak kopyalayıp yerel değerlerinizi girin (gerçek `.env` Git'e yüklenmez):
-
-```powershell
 Copy-Item .env.example .env
-# Güçlü rastgele JWT_SECRET üretmek için:
-.\.venv\Scripts\python.exe -c "import secrets; print(secrets.token_urlsafe(48))"
 ```
 
-Önemli değişkenler: `JWT_SECRET`, `TOKEN_MINUTES`, `DB_PATH`, `PRIVATE_FILES_DIR`, `BACKUP_DIR`, `VERIFY_BASE_URL` (fiziksel telefon için `localhost` yerine PC'nin yerel IP adresi veya üretimde HTTPS URL), `DEMO_ADMIN_PASSWORD`, `DEMO_RESIDENT_PASSWORD`, `DEMO_AUDITOR_PASSWORD`.
+> Rastgele güçlü `JWT_SECRET` üretmek için:
+> `.\.venv\Scripts\python.exe -c "import secrets; print(secrets.token_urlsafe(48))"`  
+> Gerçek `.env` dosyası GitHub'a yüklenmez.
 
-## 18. Veritabanının Hazırlanması
+### 6.2. Veritabanı, Demo Veriler ve İki Terminalle Çalıştırma
 
-```powershell
-# Yalnızca boş tabloları oluşturmak için:
-.\.venv\Scripts\python.exe -m src.db --init-only
-```
-
-## 19. Demo Verilerin Oluşturulması
-
-Tekrar çalıştırılabilir (idempotent) yapay demo verileri oluşturmak için:
-
+**Terminal 1 — Merkezi FastAPI Backend:**
 ```powershell
 .\.venv\Scripts\python.exe -m src.db --init-demo
-```
-
-Bu komut 4 yapay kullanıcı (`admin@ornek.site`, `sakin1@ornek.site`, `sakin2@ornek.site`, `denetci@ornek.site`), 2 blok, 4 daire, 2 sakin ilişkisi, 2 dönemlik aidat tahakkuku, örnek açılış bakiyesi/giderler ve 1 örnek duyuru oluşturur. İkinci kez çalıştırıldığında çift kayıt üretmez.
-
-## 20. Backend Çalıştırma
-
-```powershell
-# Yerel masaüstü geliştirme:
 .\.venv\Scripts\python.exe -m uvicorn src.api:app --host 127.0.0.1 --port 8000
+```
+- **Swagger / OpenAPI:** `http://127.0.0.1:8000/docs`
+- **Sağlık Kontrolü:** `http://127.0.0.1:8000/api/v1/health`
 
-# Aynı Wi-Fi'deki fiziksel Android telefon testi için (yalnız yapay demo verisiyle):
-.\.venv\Scripts\python.exe -m uvicorn src.api:app --host 0.0.0.0 --port 8000
+**Terminal 2 — Flet İstemcisi (Masaüstü Geliştirme):**
+```powershell
+.\.venv\Scripts\python.exe main.py
 ```
 
-> **Üretim Ortamı Güvenlik Notu:** Dış ağda veya gerçek kullanımda ters vekil (Nginx/Caddy) arkasında **HTTPS (TLS)** zorunludur; yerel HTTP yalnızca izole geliştirme ağında yapay verilerle kullanılmalıdır.
+### 6.3. Fiziksel Android Cihazın Backend Bağlantısı
 
-## 21. Swagger Kullanımı
+1. Bilgisayarın yerel Wi-Fi IPv4 adresini `ipconfig` ile öğrenin (ör. `192.168.1.50`).
+2. `.env` dosyasında `VERIFY_BASE_URL=http://192.168.1.50:8000` ayarlayın (`localhost` telefonda telefonun kendisini gösterir!).
+3. Backend'i tüm yerel ağ arayüzlerinde başlatın (yalnız güvenilen Wi-Fi ve yapay demo verileriyle):
+   ```powershell
+   .\.venv\Scripts\python.exe -m uvicorn src.api:app --host 0.0.0.0 --port 8000
+   ```
+4. Telefondaki Flet uygulamasının giriş ekranında **Sunucu API Adresi** olarak `http://192.168.1.50:8000/api/v1` girin.
 
-Sunucu çalışırken tarayıcıda `http://127.0.0.1:8000/docs` adresini açın:
-1. `POST /api/v1/auth/login` uç noktasına JSON `email` ve `password` göndererek `access_token` alın.
-2. Sağ üstteki **Authorize** düğmesine tıklayıp aldığınız token'ı HTTP Bearer alanına yapıştırın.
-3. Tüm yetkili uç noktaları doğrudan Swagger üzerinden test edebilirsiniz.
+> **Üretim Ortamı Güvenlik Notu:** Dış ağda veya gerçek kullanımda ters vekil (Nginx/Caddy) arkasında **HTTPS (TLS)** zorunludur; açık HTTP yalnızca izole geliştirme ağında yapay demo verileriyle kullanılır.
 
-## 22. Kullanıcı Rolleri
+---
 
-| Rol | Kod | Özet Yetki |
+## 7. Kullanıcı Rolleri, Yetkilendirme ve Güvenlik
+
+| Rol | Kod | Yetki Özeti |
 |---|---|---|
-| Yönetici | `ADMIN` | Blok, daire, sakin, toplu aidat, ödeme onay/red, manuel tahsilat, gelir-gider, raporlar, PDF yeniden üretim |
-| Site Sakini | `RESIDENT` | Yalnız kendi aktif dairelerinin borçları, ödeme bildirimi, dekont, makbuz PDF'i ve kişisel özet |
-| Denetçi | `AUDITOR` | Salt okunur borç, tahsilat, gelir-gider, finansal özet ve makbuz inceleme (yazma yasak) |
+| Yönetici | `ADMIN` | Blok, daire, sakin, toplu aidat, ödeme onay/red, manuel tahsilat, gelir-gider, talep güncelleme, duyuru yayınlama, PDF yeniden üretim |
+| Site Sakini | `RESIDENT` | Yalnız kendi aktif dairelerinin borçları, ödeme bildirimi + dekont, makbuz PDF'i, kendi arıza talepleri, duyuru okuma |
+| Denetçi | `AUDITOR` | Salt okunur borç, tahsilat, gelir-gider, finansal özet, makbuz ve duyuru inceleme (tüm yazma işlemleri ve talepler `403`) |
 
-## 23. Yetkilendirme Sistemi
+**Temel Güvenlik Önlemleri:**
+- Argon2 parola özetleme, sabit HS256 JWT (`alg: none` reddi), her istekte SQLite üzerinden güncel rol/aktiflik/daire kontrolü.
+- Rol yükseltme engeli (`extra="forbid"`, sakin kaydında rol sunucuda sabit `RESIDENT`).
+- Başka daireye ait borç, dekont, makbuz ve taleplerde bilgi sızıntısını önlemek için `404` yanıtı.
+- Dekont yüklemesinde akışlı 5 MB boyut sınırı (`413`), JPEG/PNG magic-byte doğrulaması (`415`), rastgele dosya anahtarı ve `safe_private_path()` yol geçişi koruması.
+- Parametreli SQL (SQL Injection koruması), giriş ve açık QR doğrulama hız sınırı (`429`), sır/token içermeyen `audit_logs`.
+- Mobil istemcide JWT yalnız uygulama belleğinde tutulur; `mobile/pyproject.toml` yalnızca `android.permission.INTERNET` iznini ister.
 
-- Parolalar **Argon2** ile özetlenir; düz metin parola asla saklanmaz veya loglanmaz.
-- JWT sabit **HS256** algoritmasıyla imzalanır; `alg: none` ve algoritma karmaşası saldırıları reddedilir.
-- Token içinde yalnızca `sub` (kullanıcı ID), `iat`, `exp` ve `jti` yer alır. Her istekte kullanıcının güncel rolü, `active` durumu ve aktif daire ilişkileri SQLite'tan yeniden doğrulanır.
-- Sakinlerin başka dairelere ait borç, dekont veya makbuzlara erişim denemeleri bilgi sızıntısını önlemek için `404` ile reddedilir.
+---
 
-## 24. Veritabanı Tabloları
+## 8. Veritabanı Şeması ve ER Diyagramı
 
-12 ilişkisel tablo (`PRAGMA foreign_keys = ON`, `PRAGMA user_version = 1`): `users`, `blocks`, `apartments`, `apartment_residents`, `dues`, `payment_requests`, `payments`, `financial_transactions`, `receipts`, `tickets`, `announcements`, `audit_logs`. Ayrıntılı sütun ve kısıt sözlüğü için bkz. [`docs/VERITABANI.md`](docs/VERITABANI.md).
-
-## 25. Mermaid ER Diyagramı
+12 ilişkisel tablo (`PRAGMA foreign_keys = ON`, `WAL`, `PRAGMA user_version = 1`): `users`, `blocks`, `apartments`, `apartment_residents`, `dues`, `payment_requests`, `payments`, `financial_transactions`, `receipts`, `tickets`, `announcements`, `audit_logs`. Ayrıntılı tablo sözlüğü: [`docs/VERITABANI.md`](docs/VERITABANI.md).
 
 ```mermaid
 erDiagram
@@ -268,157 +223,72 @@ erDiagram
     USERS ||--o{ AUDIT_LOGS : performs
 ```
 
-## 26. Aidat Tahakkuk Sistemi
-
-Yönetici `POST /api/v1/dues/batch` ile dönem (`YYYY-MM`), son ödeme tarihi (`YYYY-MM-DD`) ve kuruş tutarı (`amount_kurus > 0`) gönderir. Sistem yalnızca aktif bloklardaki aktif dairelere tahakkuk oluşturur. `UNIQUE(apartment_id, period)` kısıtı ve ön kontrol sayesinde aynı döneme çift tahakkuk açılmaz; oluşturulan ve atlanan sayılar birlikte döndürülür.
-
-## 27. Borç Hesaplama Mantığı
-
-- **Kalan Borç:** `amount_kurus - SUM(onaylı payments.amount_kurus)`
-- **Durum Kuralı (`Europe/Istanbul` yerel gününe göre):**
-  - `kalan <= 0` → `PAID`
-  - `kalan > 0` ve `due_date < bugün` → `OVERDUE` (`OVERDUE`, kısmi ödemeye göre önceliklidir; ödenen tutar ayrı alanda gösterilir)
-  - `kalan > 0` ve `ödenen > 0` → `PARTIAL`
-  - Diğer durumlarda → `UNPAID`
-
-## 28. Ödeme Bildirim Sistemi
-
-Site sakini `POST /api/v1/payment-requests` uç noktasına `multipart/form-data` ile borç ID, tutar, banka havale referansı ve isteğe bağlı JPEG/PNG dekont görseli gönderir. **Onay bekleyen (`PENDING`) bildirimler borcu düşürmez ve kasaya gelir yazmaz.**
-
-## 29. Ödeme Onayı ve Reddi
-
-- **Onay (`POST /api/v1/payment-requests/{id}/approve`):** `BEGIN IMMEDIATE` atomik transaction içinde bildirim durumu ve güncel kalan borç yeniden kontrol edilir; ödeme kaydı, gelir hareketi, makbuz kaydı (benzersiz seri no + QR doğrulama kodu) ve audit log tek işlemde kaydedilir. Eş zamanlı iki onay isteğinden yalnızca biri başarılı olur, diğeri `409` alır.
-- **Ret (`POST /api/v1/payment-requests/{id}/reject`):** En az 3 karakterlik gerekçe zorunludur; borç ve kasa değişmez, sakin yeni bildirim gönderebilir.
-
-## 30. Kısmi ve Tam Ödeme
-
-Örnek akış: 1.500,00 TL (`150000` kuruş) aidata 500,00 TL (`50000` kuruş) bildirim gönderilir. Onay sonrası kalan borç 1.000,00 TL (`PARTIAL`), kasa +500,00 TL olur. Kalan 1.000,00 TL ödendiğinde borç `0` ve durum `PAID` olur. Kalan borcu aşan fazla ödemeler `400 AMOUNT_EXCEEDS_REMAINING` ile engellenir.
-
-## 31. Finansal Hesaplama Kuralları
-
-- Para tutarlarında **`float` kesinlikle kullanılmaz**; DB'de kuruş tam sayı (`int`), dönüşüm ve oran hesaplarında `Decimal` (`ROUND_HALF_UP`) kullanılır.
-- Sıfır ve negatif tutarlar hem Pydantic (`StrictInt`, `gt=0`) hem SQLite `CHECK(amount_kurus > 0)` düzeyinde reddedilir.
-- Aidat tahakkuku tek başına kasa geliri sayılmaz; yalnız onaylı tahsilatlar `financial_transactions` tablosuna `INCOME` olarak işlenir.
-- Finansal kayıtlar fiziksel olarak silinmez.
-
-## 32. Gelir-Gider Yönetimi
-
-Yönetici `POST /api/v1/transactions` ile manuel gelir/gider kaydeder; Yönetici ve Denetçi `GET /api/v1/transactions` üzerinden yön (`INCOME`/`EXPENSE`), kategori ve tarih aralığı (`date_from`, `date_to`) filtreleriyle listeler.
-
-## 33. Finansal Raporlar
-
-- `GET /api/v1/reports/summary` (`ADMIN`, `AUDITOR`): Toplam gelir, toplam gider, net kasa bakiyesi (`gelir - gider`), dönem/genel aidat tahakkuku, tahsil edilen aidat, kalan borç, tahsilat oranı (sıfır paydada `N/A`), bekleyen bildirim sayısı ve aylık gelir-gider karşılaştırması.
-- `GET /api/v1/reports/my-summary` (`RESIDENT`): Sakinin kendi aktif dairelerine ait toplam borç, ödenen tutar, kalan borç, gecikmiş borç sayısı ve bekleyen bildirim sayısı.
-
-## 34. PDF Makbuz Üretimi
-
-[`src/fatura.py`](src/fatura.py) ReportLab kullanarak kurumsal A4 **Tahsilat Makbuzu — Akademik Demo** belgesi üretir. Belgede site adı, benzersiz makbuz seri no (`MKB-YYYY-000001`), işlem tarihi, blok/daire, aidat dönemi, ödeyen adı, tutar, açıklama ve gerçek QR kod bulunur. Windows (`arial.ttf`) ve Linux/CI (`DejaVuSans.ttf`) için TrueType font kaydıyla Türkçe karakterler (`ç, ğ, ı, İ, ö, ş, ü`) sorunsuz işlenir. PDF üretimi DB commit sonrası yapılır; disk/yazma hatası olursa ödeme tekrarlanmaz, `POST /api/v1/receipts/{id}/regenerate` ile aynı seri no ve QR kodu korunarak yeniden üretilir.
-
-## 35. QR Kod Üretimi
-
-Her makbuz için `secrets.token_urlsafe(32)` ile tahmin edilemeyen ve DB'de `UNIQUE` kısıtlı doğrulama kodu üretilir. ReportLab `QrCodeWidget` ile PDF içine gerçek, telefon kamerasıyla okutulabilir vektörel QR çizilir. QR içeriği yalnızca `{VERIFY_BASE_URL}/verify/receipts/{token}` adresidir; **kişisel bilgi, telefon, daire, ödeme tutarı, JWT veya gizli anahtar içermez.**
-
-## 36. QR Kod Doğrulama Mekanizması
-
-- **Tarayıcı Sayfası:** `GET /verify/receipts/{token}` — Türkçe, üçüncü taraf izleme içermeyen yanıt sayfası. Geçerli (`ACTIVE`) makbuzda `200 OK` ve yalnızca **GEÇERLİ BELGE** + `receipt_no`; geçersiz veya iptal edilmiş (`REVOKED`) kayıtta `404 Not Found` ve genel **GEÇERSİZ BELGE** mesajı döner.
-- **Mobil JSON Uç Noktası:** `GET /api/v1/receipts/verify/{token}` — Geçerli kayıtta `200 {"status": "VALID", "receipt_no": "MKB-..."}`, geçersiz/iptalde `404`.
-- Her iki uç noktada da hız sınırı, `Cache-Control: no-store`, `Referrer-Policy: no-referrer` ve `X-Content-Type-Options: nosniff` uygulanır; doğrulama kodları loglara yazılmaz.
-
-## 37. API Uç Noktaları
-
-Tüm 25+ backend uç noktası, HTTP durum kodları, hata kodları ve örnek JSON gövdeleri [`docs/API_SOZLESMESI.md`](docs/API_SOZLESMESI.md) dosyasında eksiksiz belgelenmiştir.
-
-## 38. Güvenlik Önlemleri
-
-- Parametreli SQL sorguları ile SQL Injection koruması,
-- Argon2 parola özetleme + sabit HS256 JWT + süre/pasif kullanıcı doğrulaması,
-- Rol yükseltme engeli (`extra="forbid"`, rol sunucuda sabit),
-- Daire bazlı erişim kontrolü ve denetçi salt-okunur izolasyonu,
-- Giriş denemesi ve açık QR doğrulama hız sınırı,
-- Audit log (`audit_logs`) — sır ve belge içeriği yazılmaz,
-- İç hata/stack trace gizleme ve ortam değişkeni tabanlı gizli anahtar yönetimi.
-
-## 39. Dosya Yükleme Güvenliği
-
-Dekont yüklemesinde (`POST /api/v1/payment-requests`) dosya boyutu 64 KB parçalar halinde akışta kontrol edilerek 5 MB üzeri istekler belleği doldurmadan `413` ile kesilir. Dosya uzantısına güvenilmez; ilk baytlardan (magic bytes) gerçek JPEG veya PNG olduğu doğrulanır (`415`). Dosyalar rastgele anahtarlarla `runtime/private_files/` içine yazılır; `safe_private_path()` ile yol geçişi (`../`, tam yol) engellenir ve indirme yalnız yetkili API üzerinden yapılır.
-
-## 40. Otomatik Testler
-
-Tüm backend testleri geçici `tmp_path` veritabanı ve dosya dizinleriyle çalışır:
-
-```powershell
-.\.venv\Scripts\python.exe -m pytest -v
-```
-
-## 41. Gerçek Test Sonuçları
-
-`2026-12-12` tarihinde Python `3.12.10` / Pytest `9.2.0` ile çalıştırılan gerçek regresyon sonucu:
-- **Passed:** `24`
-- **Failed:** `0`
-- **Skipped:** `0`
-- **Error:** `0`
-- **Süre:** `22.81s`
-
-Ayrıntılı senaryo tablosu için bkz. [`docs/TEST_RAPORU.md`](docs/TEST_RAPORU.md).
-
-## 42. GitHub Actions
-
-[`.github/workflows/tests.yml`](.github/workflows/tests.yml) iş akışı `main`, `dev` ve `feat/devA-backend` dallarına yapılan her `push` ve `pull_request` olayında Ubuntu üzerinde Python 3.12 kurar, `requirements.txt` bağımlılıklarını yükler ve `pytest -v` çalıştırır.
-
-## 43. Yedekleme ve Geri Yükleme
-
-WAL kipindeki SQLite veritabanı için güvenli online yedekleme ve bütünlük kontrollü geri yükleme:
-
+**WAL Uyumlu Yedekleme ve Geri Yükleme:**
 ```powershell
 .\.venv\Scripts\python.exe -m src.db --backup runtime\backups\site_yedek.db
 .\.venv\Scripts\python.exe -m src.db --restore runtime\backups\site_yedek.db
 ```
 
-## 44. Karşılaşılan Sorunlar
+---
 
-1. Geliştirme bilgisayarında kurulu Python yoktu (yalnızca Windows Store yer tutucusu mevcuttu).
-2. ReportLab'in standart Helvetica fontu Türkçe karakterleri desteklemiyordu.
-3. Starlette 1.10 / FastAPI `TestClient`, `httpx` kullanımı hakkında 1 adet deprecation uyarısı üretti.
+## 9. İş Kuralları: Aidat, Ödeme, Finans, İletişim, PDF Makbuz ve QR Doğrulama
 
-## 45. Sorunların Çözüm Yöntemleri
+- **Finansal Kesinlik:** Para hesaplamalarında **`float` kesinlikle kullanılmaz**; tüm tutarlar kuruş tam sayı (`int`) ve `Decimal` ile işlenir (`1.500,50 TL = 150050 kuruş`). Sıfır/negatif tutarlar ve fazla ödemeler reddedilir.
+- **Aidat ve Borç Durumu:** Toplu aidat yalnız aktif dairelere açılır, aynı döneme çift tahakkuk engellenir. Kalan borç `0` ise `PAID`, vade geçmişse `OVERDUE`, kısmi ödenmişse `PARTIAL`, aksi hâlde `UNPAID`.
+- **Ödeme Onayı, Reddi ve Manuel Tahsilat:** Onay bekleyen (`PENDING`) bildirimler borcu düşürmez. Yönetici onayı `BEGIN IMMEDIATE` atomik transaction içinde ödeme + gelir hareketi + makbuz + audit log yazar; eş zamanlı çift onay `409` ile engellenir. Ret gerekçesi zorunludur ve bakiyeyi değiştirmez. Manuel tahsilat `idempotency_key` ile mükerrer kaydı engeller.
+- **Gelir-Gider ve Raporlar:** Aidat tahakkuku tek başına kasa geliri değildir; net kasa = onaylı gelirler − giderler. Dönem tahsilat oranı sıfır paydada `N/A` döner.
+- **Arıza/Talep ve Duyurular (`src/api_iletisim.py`):** Sakin kendi aktif dairesi için talep açar ve yalnızca kendi taleplerini görür; yönetici talep durumunu (`OPEN`/`IN_PROGRESS`/`RESOLVED`/`CLOSED`) ve `admin_note` alanını günceller. Duyuruları yalnız yönetici yayınlar, üç rol de okur.
+- **Türkçe PDF Makbuz ve Merkezi QR Doğrulama (`src/fatura.py`):** ReportLab + Türkçe TrueType font ile **Tahsilat Makbuzu — Akademik Demo** üretilir (banka dekontu veya e-fatura değildir). Her makbuzda `secrets.token_urlsafe(32)` ile üretilen benzersiz doğrulama kodu ve `{VERIFY_BASE_URL}/verify/receipts/{token}` içeren gerçek QR kod yer alır. QR içinde kişisel bilgi, daire, tutar veya JWT bulunmaz. `GET /api/v1/receipts/verify/{token}` (JSON) ve `GET /verify/receipts/{token}` (Türkçe HTML) geçerli kayıtta yalnızca `VALID` + `receipt_no`, geçersiz/iptalde genel `404` döndürür (`Cache-Control: no-store`, `Referrer-Policy: no-referrer`). PDF üretimi başarısız olursa ödeme tekrarlanmaz; `POST /api/v1/receipts/{id}/regenerate` aynı seri no ve QR kodu ile yeniden üretir.
 
-1. Kullanıcı onayıyla resmî Python 3.12.10 (`--scope user`) kurulup tüm paketler izole `.venv` ortamına alındı.
-2. `src/fatura.py` içinde Windows (`arial.ttf`) ve Linux (`DejaVuSans.ttf`) için otomatik TrueType font kaydı uygulandı.
-3. Uyarı testleri etkilemediği için kayıt altına alındı; tüm 24 test başarıyla geçti.
+Tüm 30+ API uç noktası için bkz. [`docs/API_SOZLESMESI.md`](docs/API_SOZLESMESI.md).
 
-## 46. Geliştirici A'nın Gerçek Katkıları
+---
 
-**Geliştirici A — Büşra (`BSakarya001`), Dal: `feat/devA-backend`:**
-- Backend altyapısı, yapılandırma, 12 tabloluk SQLite veritabanı, idempotent demo seed ve online yedekleme (`src/utils.py`, `src/db.py`),
-- Argon2 + JWT kimlik doğrulama, rol/daire yetkilendirmesi ve hız sınırlama (`src/security.py`),
-- Pydantic v2 şemaları, site/aidat/ödeme/gelir-gider/rapor iş kuralları ve FastAPI uç noktaları (`src/schemas.py`, `src/services.py`, `src/api.py`),
-- Türkçe QR kodlu PDF makbuz üretimi ve merkezi doğrulama sayfası/API'si (`src/fatura.py`),
-- 24 otomatik güvenlik/finans/QR/API testi (`tests/`), GitHub Actions CI (`.github/workflows/tests.yml`) ve backend teknik dokümantasyonu (`docs/`, `README.md`).
+## 10. Flet Mobil Uygulama Ekranları ve Tasarım Dili (Geliştirici B)
 
-## 47. Geliştirici B ile Entegrasyon
+- **Tasarım:** Mat kömür-siyah zemin (`#1B1F22`), dumanlı gri cam kartlar (`#3B4248`), derin siyah yüzen alt navigasyon (`#131618`) ve buz-turkuaz (`#BDDCE0`) imza vurguları.
+- **10 Ekran:** `Giriş`, `Özet`, `Daireler`, `Aidatlar`, `Ödemeler` (dekont seçimi, onay/red, manuel giriş, QR PDF aç/paylaş), `QR Doğrulama` (`VALID`/`INVALID`/`NETWORK_ERROR`), `Finans`, `Talepler`, `Duyurular`, `Profil`.
+- **Tarayıcı QA:** `360×800`, `390×844` ve `430×932` genişliklerde 3 rol için taşmasız doğrulandı.
 
-Geliştirici B (Solin — `solinss`) için:
-- `tickets` ve `announcements` tabloları `src/db.py` içinde hazırdır.
-- `src/api.py`, `src/api_iletisim.py` eklendiğinde `router` nesnesini otomatik olarak `/api/v1` altına bağlar.
-- Ortak kimlik/yetki/DB yardımcıları, örnek istekler ve Flet + HTTPX bağlantı adımları [`docs/GELISTIRICI_B_ENTEGRASYON_REHBERI.md`](docs/GELISTIRICI_B_ENTEGRASYON_REHBERI.md) dosyasında ayrıntılı olarak açıklanmıştır.
+---
 
-## 48. Geliştirme Günlüğü
+## 11. Veri Analizi, Gider Tahmin Modeli ve Jupyter Notebook (Geliştirici B)
 
-Gerçek tarihe (`2026-12-12`) dayalı ayrıntılı kayıtlar [`docs/GELISTIRME_GUNLUGU.md`](docs/GELISTIRME_GUNLUGU.md) dosyasında tutulmaktadır.
+- **`data/ornek.csv`:** 24 ardışık aylık (`2025-01` .. `2026-12`) yapay site finansal toplamları (kuruş tam sayı; canlı SQLite demo veritabanından bağımsız akademik veri kümesidir).
+- **`src/veri.py`:** Eksik kolon, geçersiz `YYYY-MM`, tekrar dönem, eksik değer ve negatif tutarları sessizce silmeden `ValueError` ile raporlar; veriyi kronolojik sıralar.
+- **`src/model.py`:** `GiderTahminModeli(window=3)` son 3 geçerli ayın hareketli ortalamasını `Decimal` hassasiyetiyle hesaplar.
+- **`notebooks/kesif.ipynb` (Gerçek Çıktılar — İlk 18 ay eğitim, son 6 ay veri sızıntısız test):**
+  - `GiderTahminModeli (window=3)` Test MAE: **`2.233,33 TL`**
+  - Naive Baseline (önceki ay) Test MAE: **`1.391,67 TL`**
+  - `2027-01` Dönemi Gider Tahmini: **`63.766,67 TL`** (`6.376.667 kuruş`)
 
-## 49. Bilinen Eksiklikler ve Sınırlamalar
+---
 
-- **Geliştirici B kapsamındaki çalışmalar henüz tamamlanmamıştır:** Flet mobil uygulama (`main.py`, `mobile/`), Android APK derlemesi, `src/api_iletisim.py`, `data/ornek.csv`, `src/veri.py`, `src/model.py`, `tests/test_veri.py` ve `notebooks/kesif.ipynb` Geliştirici B'nin `feat/devB-mobile` dalında geliştirilecektir.
-- **Fiziksel Android QR Okutma:** PDF içindeki gerçek QR kod üretimi ve merkezi doğrulama API/HTML sayfası otomatik testlerle doğrulanmıştır; fiziksel Android telefon kamerasıyla canlı okutma testi mobil istemci entegrasyonunda Geliştirici B tarafından yapılacaktır.
-- **Hız Sınırlama:** Mevcut hız sınırlayıcı tek sunuculu bellek içi yapıdadır; çok sunuculu üretim ortamında paylaşımlı bir hız sınırlama katmanı önerilir.
-- **Finansal Ters İşlem:** Onaylanan ödemelerin iptali/ters kaydı MVP kapsamında değildir.
+## 12. Android APK Süreci ve Bilinen Durum
 
-## 50. Kullanılan Kaynaklar
+APK derlemesi yalnızca `mobile/` kaynakları kullanılarak (sunucu ve pandas/matplotlib paketleri hariç) saf ASCII bir staging dizininde `flet build apk` ile gerçekleştirilir; `.apk` dosyaları `.gitignore` ile Git dışında tutulur. Geliştirici B tarafından raporlanan `MobilSiteYonetim-v1.0.0.apk` (`139,69 MB`, `edu.mbu1.siteyonetim.mobil_site_yonetim_sistemi`, `targetSdkVersion=36`, SHA-256: `2F9D1FA34AFA7D804C5970D33618CED4B7132A261F8D12D40659FD4ABAC66037`) ikili dosyası henüz bağımsız incelenmemiş ve fiziksel Android cihazda test edilmemiştir. Nihai `dev` birleştirmesi ve fiziksel telefon testlerinin ardından temiz commit SHA'sı ve imza bilgileriyle nihai APK üretilmesi önerilir.
 
-- FastAPI Resmî Dokümantasyonu: https://fastapi.tiangolo.com/
-- Pydantic v2 Dokümantasyonu: https://docs.pydantic.dev/
-- Python `sqlite3` Resmî Dokümantasyonu: https://docs.python.org/3/library/sqlite3.html
-- ReportLab Kullanıcı Kılavuzu: https://www.reportlab.com/docs/reportlab-userguide.pdf
-- PyJWT Dokümantasyonu: https://pyjwt.readthedocs.io/
-- pwdlib / Argon2 Dokümantasyonu: https://frankie567.github.io/pwdlib/
-- Proje Ana Teknik Şartnamesi: [`docs/ANA_TEKNIK_SARTNAME.md`](docs/ANA_TEKNIK_SARTNAME.md)
+---
+
+## 13. Otomatik Testler ve GitHub Actions CI
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -v
+```
+
+[`.github/workflows/tests.yml`](.github/workflows/tests.yml) iş akışı Ubuntu üzerinde Python 3.12, Türkçe DejaVu fontu ve `requirements.txt` bağımlılıklarını kurarak tüm backend, iletişim, veri analizi, model ve entegrasyon testlerini otomatik yürütür. Güncel birleşik test sayıları ve CI bağlantısı için bkz. [`docs/TEST_RAPORU.md`](docs/TEST_RAPORU.md).
+
+---
+
+## 14. Geliştirici Katkıları ve Geliştirme Günlüğü
+
+- **Geliştirici A — Büşra (`BSakarya001`, `feat/devA-backend`):** Merkezi FastAPI backend, 12 tabloluk SQLite şeması, idempotent demo seed, SQLite Online Backup/Restore, Argon2 + HS256 JWT + rol/daire yetkilendirmesi, aidat/ödeme/finans iş kuralları, Türkçe ReportLab QR kodlu PDF makbuz + merkezi doğrulama, 24 backend/güvenlik/QR testi, GitHub Actions CI ve backend/API/DB dokümantasyonu.
+- **Geliştirici B — Solin (`solinss`, `feat/devB-mobile`):** Flet 1.1.4 mobil istemci (`main.py`, `mobile/`), 10 rol bazlı ekran ve koyu UI tasarım sistemi, `SiteApiClient`, arıza/duyuru iletişim API'si (`src/api_iletisim.py`), `data/ornek.csv`, `src/veri.py`, `src/model.py`, `notebooks/kesif.ipynb`, 21 veri/model/iletişim testi, 360/390/430 px tarayıcı QA ve Android APK derlemesi.
+- **Geliştirme Günlüğü:** Gerçek tarihli ortak kayıtlar için bkz. [`docs/GELISTIRME_GUNLUGU.md`](docs/GELISTIRME_GUNLUGU.md).
+
+---
+
+## 15. Bilinen Sınırlamalar ve Kaynaklar
+
+- **Bilinen Sınırlamalar:** Fiziksel Android telefon kurulum ve yerleşik kamera QR tarama testleri (`AND-01..AND-09`) ile `docs/ekranlar/` ekran görüntüleri henüz tamamlanmamıştır (`BEKLİYOR`). Mevcut hız sınırlayıcı tek sunuculu bellek içi yapıdadır; onaylı ödemelerin ters işlemi (iptal/iade) MVP dışındadır.
+- **Kaynaklar:** FastAPI (https://fastapi.tiangolo.com/), Pydantic v2 (https://docs.pydantic.dev/), Python `sqlite3` (https://docs.python.org/3/library/sqlite3.html), ReportLab (https://www.reportlab.com/), PyJWT (https://pyjwt.readthedocs.io/), pwdlib/Argon2 (https://frankie567.github.io/pwdlib/), Flet (https://flet.dev/docs/), [`docs/ANA_TEKNIK_SARTNAME.md`](docs/ANA_TEKNIK_SARTNAME.md).

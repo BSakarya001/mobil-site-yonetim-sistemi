@@ -1,78 +1,68 @@
-# Otomatik Test ve Doğrulama Raporu
+# Birleşik Otomatik Test ve Doğrulama Raporu
 
-**Son Test Tarihi:** 2026-12-12  
-**Test Sorumlusu:** Geliştirici A (Büşra — `BSakarya001`)  
-**Çalışma Ortamı:** Windows, Python `3.12.10`, Pytest `9.2.0`  
-**Çalıştırılan Komut:** `.\.venv\Scripts\python.exe -m pytest -v`
+Bu rapor, Geliştirici A (`feat/devA-backend`) ve Geliştirici B (`feat/devB-mobile`) dallarının bireysel tarihsel test sonuçlarını ile `integration/merge-a-b` dalında gerçekleştirilen bağımsız birleşik entegrasyon doğrulamalarını birbirinden ayrı olarak belgelemektedir.
 
----
-
-## 1. Gerçek Otomatik Test Özeti (Backend — Geliştirici A)
-
-| Metrik | Gerçek Değer |
-|---|---|
-| Toplam Test Fonksiyonu | **24** |
-| Başarılı (`passed`) | **24** |
-| Başarısız (`failed`) | **0** |
-| Atlanan (`skipped`) | **0** |
-| Hata (`error`) | **0** |
-| Süre | **22.81 saniye** |
-
-> Tüm testler `tmp_path` üzerinde yalıtılmış geçici SQLite veritabanı ve geçici özel dosya dizinleriyle çalıştırılmıştır. Çalışma veritabanına müdahale edilmemiştir.
+> **Açık Beyan:** Fiziksel Android cihaz ve telefon kamerasıyla gerçek QR okutma testleri (`AND-01..AND-09`) henüz yapılmamıştır ve aşağıda **BEKLİYOR** olarak işaretlenmiştir.
 
 ---
 
-## 2. Test Senaryosu Matrisi
+## 1. Birleşik Entegrasyon Doğrulaması (`integration/merge-a-b` — 2026-12-15)
 
-| ID | Test Dosyası | Senaryo | Beklenen | Gerçek Sonuç | Durum |
-|---|---|---|---|---|---|
-| API-01 | `tests/test_api.py` | Sağlık kontrolü (`/api/v1/health`) ve Swagger (`/docs`, `/openapi.json`) | 200 OK, sır sızdırmama | 200 OK | TAMAMLANDI |
-| API-02 | `tests/test_api.py` | Geçersiz dekont türü (415), >5 MB dosya (413), geçerli PNG yükleme ve daire bazlı indirme yetkisi | 415, 413, 201, yetkisiz 404 | Beklenen tüm kodlar doğrulandı | TAMAMLANDI |
-| SEC-01 | `tests/test_api.py` | Yol geçişi saldırısı (`../`, `/etc/passwd`, Windows tam yolu) | `AppError` ile engelleme | Tüm vektörler engellendi | TAMAMLANDI |
-| FIN-01 | `tests/test_api.py` | Gelir-gider tarih/kategori filtreleri ve sakin kişisel özeti (`/reports/my-summary`) | Doğru filtre ve toplamlar | Doğrulandı | TAMAMLANDI |
-| AUTH-01 | `tests/test_auth.py` | 3 rol için başarılı giriş (`ADMIN`, `RESIDENT`, `AUDITOR`) ve `/auth/me` | 200 OK, doğru rol ve daireler | Doğrulandı | TAMAMLANDI |
-| AUTH-02 | `tests/test_auth.py` | Hatalı parola ile giriş | 401 `INVALID_CREDENTIALS` | 401 döndü | TAMAMLANDI |
-| AUTH-03 | `tests/test_auth.py` | Pasif kullanıcı girişi ve mevcut token reddi | 401 `INACTIVE_USER` | 401 döndü | TAMAMLANDI |
-| AUTH-04 | `tests/test_auth.py` | Token yok, bozuk JWT, süresi dolmuş JWT, `alg: none`, yanlış imza | 401 red | Tüm varyantlar 401 döndü | TAMAMLANDI |
-| AUTH-05 | `tests/test_auth.py` | Başarısız giriş hız sınırı | 5 deneme sonrası 429 | 429 `TOO_MANY_LOGIN_ATTEMPTS` | TAMAMLANDI |
-| AUTH-06 | `tests/test_auth.py` | Rol yükseltme (`role` alanı) ve sakin → yönetici uç noktası engeli | 403 / 422 | Engellendi | TAMAMLANDI |
-| AUTH-07 | `tests/test_auth.py` | Başka dairenin borcuna erişim ve ödeme bildirimi engeli | 404 | 404 döndü | TAMAMLANDI |
-| AUTH-08 | `tests/test_auth.py` | Denetçinin salt okunur olması | Okuma 200, yazma 403 | Doğrulandı | TAMAMLANDI |
-| SEC-02 | `tests/test_auth.py` | SQL Injection denemeleri (giriş ve filtre) | Güvenli red / boş liste | Güvenli | TAMAMLANDI |
-| FIN-02 | `tests/test_finans.py` | Para yardımcıları (`float` yasağı, kuruş/TL, sıfır payda `N/A`) | `TypeError` ve doğru biçim | Doğrulandı | TAMAMLANDI |
-| FIN-03 | `tests/test_finans.py` | Blok, daire, sakin (malik/kiracı), çift kayıt engeli, geçmiş koruma | 201, 409, geçmiş korunur | Doğrulandı | TAMAMLANDI |
-| FIN-04 | `tests/test_finans.py` | Toplu aidat, pasif daire atlama, çift dönem engeli, sıfır/negatif tutar engeli | 422, tekrar dönemde `created=0` | Doğrulandı | TAMAMLANDI |
-| FIN-05 | `tests/test_finans.py` | Kısmi/tam ödeme, bekleyen borcu düşürmez, fazla ödeme engeli, çift onay engeli, ret, manuel idempotency, kasa hesabı | 1500→500→1000 TL, kasa +500 TL | Doğrulandı | TAMAMLANDI |
-| FIN-06 | `tests/test_finans.py` | Eş zamanlı ödeme onayı (`ThreadPoolExecutor`) | Yalnız 1 onay, 1 ödeme | 1 OK, 1 409, tek ödeme | TAMAMLANDI |
-| FIN-07 | `tests/test_finans.py` | Transaction rollback (işlem ortası hata) | Yarım kayıt kalmamalı | Rollback doğrulandı | TAMAMLANDI |
-| DB-01 | `tests/test_finans.py` | Tekrar çalıştırılabilir demo seed + SQLite Online Backup/Restore | 0 çift kayıt, yedekten tam geri dönüş | Doğrulandı | TAMAMLANDI |
-| QR-01 | `tests/test_makbuz_qr.py` | Türkçe PDF üretimi, benzersiz seri no, `VERIFY_BASE_URL` (localhost yok), QR gizliliği | `%PDF-`, benzersiz token, PII yok | Doğrulandı | TAMAMLANDI |
-| QR-02 | `tests/test_makbuz_qr.py` | Açık JSON + Türkçe HTML QR doğrulama, geçersiz ve `REVOKED` kod, güvenlik başlıkları | Geçerli 200, geçersiz/iptal 404, PII yok | Doğrulandı | TAMAMLANDI |
-| QR-03 | `tests/test_makbuz_qr.py` | PDF üretim hatası sonrası yeniden üretim (`regenerate`) | Aynı seri no ve QR kodu, tek ödeme | Doğrulandı | TAMAMLANDI |
-| QR-04 | `tests/test_makbuz_qr.py` | Yetkisiz PDF erişimi (401/404) ve açık QR doğrulama hız sınırı (429) | 401, 404, 429 | Doğrulandı | TAMAMLANDI |
+*(Bu bölüm, entegrasyon dalındaki bağımsız testler ve GitHub Actions CI tamamlandığında gerçek çıktılarla doldurulacaktır.)*
 
 ---
 
-## 3. Canlı CLI ve Geçici Sunucu Doğrulaması (İzole Geçici Dizin)
+## 2. Önceki Bireysel Dal Test Sonuçları (Tarihsel Kayıtlar)
 
-`2026-12-12` tarihinde çalışma veritabanına dokunmadan geçici `tempfile.TemporaryDirectory()` ortamında aşağıdaki canlı doğrulamalar başarıyla gerçekleştirilmiştir:
+### 2.1. Geliştirici A — Backend Paketi (`feat/devA-backend` @ `78b8e2f`, 2026-12-12)
+- **Ortam:** Windows, Python `3.12.10`, Pytest `9.2.0`
+- **Sonuç:** **24 passed, 0 failed, 0 skipped, 0 error** (`23.39 s`, 1 adet `StarletteDeprecationWarning`)
+- **GitHub Actions CI:** Run `#48972683787` (`success`)
+- **Kapsam:**
+  - `tests/test_api.py` (4): Sağlık kontrolü, Swagger/OpenAPI, dekont dosya türü (`415`) / boyut (`413`) / yetki (`404`), yol geçişi engeli, gelir-gider filtreleri, sakin kişisel özeti.
+  - `tests/test_auth.py` (9): 3 rol giriş/`/auth/me`, hatalı parola, pasif kullanıcı, token yok/bozuk/süresi dolmuş/`alg: none`/yanlış imza, giriş hız sınırı (`429`), rol yükseltme engeli (`422`), başka daire engeli (`404`), denetçi salt okunur (`403`), SQL Injection koruması.
+  - `tests/test_finans.py` (7): `float` yasağı ve kuruş/TL yardımcıları, blok/daire/sakin/geçmiş yönetimi, toplu aidat/pasif daire/çift dönem/negatif tutar, kısmi/tam/fazla ödeme/ret/idempotency/kasa hesabı, eş zamanlı ödeme onayı (`ThreadPoolExecutor`), transaction rollback, idempotent demo seed + SQLite Online Backup/Restore.
+  - `tests/test_makbuz_qr.py` (4): Türkçe PDF + benzersiz seri no + `VERIFY_BASE_URL` (localhost yok), açık JSON + Türkçe HTML QR doğrulama/gizlilik/`REVOKED`, PDF hatası sonrası `regenerate` (aynı seri ve QR, tek ödeme), yetkisiz PDF engeli ve doğrulama hız sınırı (`429`).
+- **İzole Geçici Dizin CLI & Canlı Uvicorn Doğrulaması:** `--init-demo` (çift çalıştırma idempotency), `--backup`, `--restore`, `GET /api/v1/health` (`200`), `GET /docs` (`200`), `GET /openapi.json` (`200`, `25` yol).
 
-| Doğrulama | Komut / İstek | Gerçek Sonuç | Durum |
-|---|---|---|---|
-| İlk Demo Seed | `python -m src.db --init-demo` | `users=4, blocks=2, apartments=4, relations=2, dues=8, transactions=3, announcements=1` | TAMAMLANDI |
-| İdempotent Tekrar Seed | `python -m src.db --init-demo` (2. kez) | Tüm sayaçlar `0` (çift kayıt yok) | TAMAMLANDI |
-| Online Yedekleme | `python -m src.db --backup <tmp>` | WAL uyumlu yedek oluşturuldu | TAMAMLANDI |
-| Bütünlüklü Geri Yükleme | `python -m src.db --restore <tmp>` | `PRAGMA integrity_check` geçti ve geri yüklendi | TAMAMLANDI |
-| Canlı Uvicorn Sağlık | `GET http://127.0.0.1:8017/api/v1/health` | `200 OK` `{"status": "ok"}` | TAMAMLANDI |
-| Canlı Swagger & OpenAPI | `GET /docs`, `GET /openapi.json` | `200 OK`, `25` kayıtlı API yolu; sunucu güvenli kapatıldı | TAMAMLANDI |
+### 2.2. Geliştirici B — Mobil, İletişim ve Veri Analizi Paketi (`feat/devB-mobile` @ `0f0fdb2`, 2026-12-15)
+*(Tarihsel not: Geliştirici B raporunu `feat/devB-mobile` üzerinde yerel olarak hazırlayıp `521d62b` ve `0f0fdb2` commit'leriyle GitHub'a yüklemiş ve PR #1'i açmıştır.)*
+- **Ortam:** Windows 11, Python `3.12.10`, Flet `1.1.4`, HTTPX `0.29.0`, Pandas `3.1.2`, Matplotlib `3.11.2`, Pytest `9.2.0`
+- **Bildirilen Sonuçlar:**
+  - Tekil Geliştirici B paketi (`test_veri.py`: 10, `test_model.py`: 7, `test_iletisim.py`: 4): **21 passed, 0 failed, 0 skipped** (`9.81 s`)
+  - İzole birleşik paket (24 A + 21 B): **45 passed, 0 failed, 0 skipped** (`34.56 s`)
+  - `notebooks/kesif.ipynb` (`nbclient` Run All): 24 ay (`2025-01`..`2026-12`), ilk 18 ay eğitim / son 6 ay test; `GiderTahminModeli(w=3)` Test MAE: **`2.233,33 TL`**, Naive Baseline MAE: **`1.391,67 TL`**, `2027-01` tahmini: **`63.766,67 TL`** (`6.376.667 kuruş`).
+  - İzole canlı API E2E (`SiteApiClient` ile 14 senaryo `QA-01..QA-14`): **14/14 BAŞARILI**.
+  - Tarayıcı mobil arayüz QA (`360×800`, `390×844`, `430×932`, `UI-01..UI-09`): **9/9 BAŞARILI**.
 
 ---
 
-## 4. Geliştirici B ve Fiziksel Android Kabul Testleri (Henüz Yapılmadı)
+## 3. Raporlanan Android APK Bilgileri (Geliştirici B — İkili Dosya Bağımsız İncelenmedi)
 
-| Alan | Sorumlu | Durum |
+| Alan | Raporlanan Değer | Doğrulama Durumu |
 |---|---|---|
-| Veri temizleme ve tahmin modeli testleri (`test_veri.py`, `test_model.py`) | Geliştirici B (Solin) | BEKLİYOR |
-| Arıza ve duyuru API testleri (`test_iletisim.py`) | Geliştirici B (Solin) | BEKLİYOR |
-| Fiziksel Android telefon kamerasıyla gerçek QR okutma testi | Geliştirici B (Solin) | DOĞRULANAMADI (Fiziksel cihaz ve mobil istemci B kapsamında) |
-| Android APK kurulum ve uçtan uca mobil kabul listesi | Geliştirici B (Solin) | BEKLİYOR |
+| **Dosya Adı** | `MobilSiteYonetim-v1.0.0.apk` *(Git dışında)* | Rapordan alındı |
+| **Boyut** | `139,69 MB` (`146.480.022 bayt`) | Rapordan alındı |
+| **Sürüm** | `1.0.0` (`versionCode: 1`) | `mobile/pyproject.toml` ile uyumlu |
+| **Paket Kimliği** | `edu.mbu1.siteyonetim.mobil_site_yonetim_sistemi` | `mobile/pyproject.toml` ile uyumlu |
+| **Derleme Tarihi** | `2026-12-15 02:04:07` | Rapordan alındı |
+| **Raporlanan SHA-256** | `2F9D1FA34AFA7D804C5970D33618CED4B7132A261F8D12D40659FD4ABAC66037` | İkili dosya incelenmedi |
+| **Hedef / Derleme SDK** | `compileSdkVersion=36`, `targetSdkVersion=36` (Android 16) | Rapordan alındı |
+| **İzinler** | Yalnızca `android.permission.INTERNET` | `mobile/pyproject.toml` ile doğrulandı |
+| **Derlendiği Commit SHA / İmza Türü** | Belgelenmemiş | **DOĞRULANAMADI** |
+
+---
+
+## 4. Fiziksel Android Telefon Manuel Kabul Listesi (Bölüm 13.1 — BEKLİYOR)
+
+| ID | Fiziksel Android Kabul Testi | Durum |
+|---|---|---|
+| AND-01 | APK dosyasının fiziksel Android telefona kurulup açılması | **BEKLİYOR** |
+| AND-02 | Aynı Wi-Fi ağında APK içinden canlı merkezi API'ye (`http://<PC_IP>:8000/api/v1`) bağlanma | **BEKLİYOR** |
+| AND-03 | Üç rol (`ADMIN`, `RESIDENT`, `AUDITOR`) ile fiziksel cihazda giriş/çıkış ve oturum sıfırlanması | **BEKLİYOR** |
+| AND-04 | Yönetici oturumundan oluşturulan 1.500 TL aidatın diğer cihaz/sakin oturumunda yenilemeyle görünmesi | **BEKLİYOR** |
+| AND-05 | Sakin cihazında gerçek galeriden JPEG/PNG dekont seçme/yükleme ve büyük/uygunsuz dosya reddi | **BEKLİYOR** |
+| AND-06 | Onay sonrası oluşan QR kodlu PDF tahsilat makbuzunun Android cihazda indirilip açılması/paylaşılması | **BEKLİYOR** |
+| AND-07 | **Zorunlu P0 QR Testi:** PDF üzerindeki gerçek QR kodun başka ekran/çıktıdan Android yerleşik kamerasıyla okutularak tarayıcıda geçerli seri no görülmesi + uygulama içi kodla sorgulama | **BEKLİYOR** |
+| AND-08 | Yumuşak klavye açılması, uzun liste kaydırma, Android geri tuşu ve `docs/ekranlar/` ekran görüntüleri | **BEKLİYOR** |
+| AND-09 | Wi-Fi/ağ kesintisinde hata mesajı (`Doğrulanamadı — tekrar deneyin`) ve ağ geri gelince güncel veri | **BEKLİYOR** |

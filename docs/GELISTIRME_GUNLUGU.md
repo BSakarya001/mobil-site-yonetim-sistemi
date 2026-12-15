@@ -1,4 +1,4 @@
-# Geliştirme Günlüğü
+# Geliştirme Günlüğü (Ortak — Geliştirici A & Geliştirici B)
 
 Bu günlük yalnızca gerçek geliştirme tarihlerinde gerçekleştirilen ve doğrulanan çalışmaları kaydeder. Yapay geçmiş oluşturulmamıştır.
 
@@ -6,7 +6,7 @@ Bu günlük yalnızca gerçek geliştirme tarihlerinde gerçekleştirilen ve do�
 
 ## 2026-12-12 — Geliştirici A (Büşra — `BSakarya001`)
 
-- **Dal:** `feat/devA-backend`
+- **Dal:** `feat/devA-backend` (son commit: `78b8e2f`)
 - **Amaç:** Ana teknik şartnamede (`docs/ANA_TEKNIK_SARTNAME.md`) Geliştirici A'ya atanan tüm merkezi backend, veritabanı, güvenlik, finans, PDF makbuz, QR kod doğrulama, test, CI ve dokümantasyon görevlerini tamamlamak.
 - **Yapılan İşler:**
   1. Çalışma ortamı kontrol edildi; eksik olan Python 3.12 (`3.12.10`) kullanıcı onayıyla kuruldu, proje içi `.venv` sanal ortamı oluşturuldu ve gerçek paket sürümleri `requirements.txt` dosyasına sabitlendi.
@@ -19,13 +19,57 @@ Bu günlük yalnızca gerçek geliştirme tarihlerinde gerçekleştirilen ve do�
   8. `src/services.py` ve `src/api.py` içinde tüm site yönetimi, aidat tahakkuku, kısmi/tam ödeme, atomik onay/red, manuel idempotent tahsilat, gelir-gider, finansal raporlama, PDF makbuz ve QR doğrulama uç noktaları tamamlandı. Geliştirici B'nin `src/api_iletisim.py` router'ı için otomatik bağlantı noktası hazırlandı.
   9. `tests/` altında 24 kapsamlı otomatik test fonksiyonu yazıldı ve çalıştırıldı (**24 passed, 0 failed, 0 skipped, 0 error**).
   10. İzole geçici dizinde `python -m src.db --init-demo` (çift çalıştırma idempotency), `--backup`, `--restore` ve canlı `uvicorn` sunucusu üzerinde `/api/v1/health` (`200`), `/docs` (`200`), `/openapi.json` (`200`, 25 yol) doğrulandı ve test sunucusu güvenli biçimde kapatıldı.
-  11. `.github/workflows/tests.yml` CI iş akışı, `docs/API_SOZLESMESI.md`, `docs/VERITABANI.md`, `docs/GELISTIRICI_B_ENTEGRASYON_REHBERI.md`, `docs/TEST_RAPORU.md` ve A'dan Z'ye `README.md` hazırlandı.
+  11. `.github/workflows/tests.yml` CI iş akışı (GitHub Actions Run `#48972683787` — `success`), `docs/API_SOZLESMESI.md`, `docs/VERITABANI.md`, `docs/GELISTIRICI_B_ENTEGRASYON_REHBERI.md`, `docs/TEST_RAPORU.md` ve A'dan Z'ye `README.md` hazırlandı.
 - **Karşılaşılan Sorunlar ve Çözümleri:**
   - *Sorun:* Bilgisayarda yalnızca Windows Store Python yer tutucusu vardı, kurulu Python yoktu.  
     *Çözüm:* Kullanıcı onayıyla resmî Python 3.12.10 `--scope user` ile kuruldu ve tüm bağımlılıklar yalnızca `.venv` içine yüklendi.
   - *Sorun:* ReportLab'in varsayılan Helvetica fontu Türkçe karakterleri (`ç, ğ, ı, İ, ö, ş, ü`) desteklemiyor.  
     *Çözüm:* `src/fatura.py` içinde Windows (`arial.ttf`) ve Linux/CI (`DejaVuSans.ttf` / `LiberationSans`) için otomatik TrueType font keşfi ve kaydı eklendi.
-  - *Sorun:* Starlette 1.10 / FastAPI `TestClient` `httpx` ile 1 adet deprecation uyarısı verdi.  
-    *Çözüm:* Tüm 24 test başarıyla geçti; uyarı belgelenerek takip altına alındı.
-- **Sonraki Adımlar (Geliştirici B — Solin):**
-  - Flet mobil arayüzü (`main.py`, `mobile/`), arıza/duyuru API'si (`src/api_iletisim.py`), veri analizi ve tahmin modeli (`data/ornek.csv`, `src/veri.py`, `src/model.py`, `notebooks/kesif.ipynb`, `tests/test_veri.py`, `tests/test_model.py`), fiziksel Android telefon QR tarama testi ve APK derlemesi.
+  - *Sorun:* GitHub Actions Ubuntu'da doğrudan `pytest` çağrısı `src` paketini bulamadı.  
+    *Çözüm:* `python -m pytest -v` kullanımına geçildi ve `fonts-dejavu-core` kontrolü eklendi (`78b8e2f` — CI yeşil).
+
+---
+
+## 2026-12-13 — Geliştirici B (Solin — `solinss`)
+
+- **Dal:** `feat/devB-mobile`
+- **Amaç:** Geliştirici A'nın (`origin/feat/devA-backend`) API sözleşmesini ve entegrasyon rehberini salt okunur incelemek; Python `3.12.10` ortamını eşitlemek; veri analizi/model, iletişim API'si (`src/api_iletisim.py`), 10 ekranlı Flet Android mobil uygulaması ve ilk Android APK derlemesini tamamlamak.
+- **Yapılan İşler:**
+  1. Ortak depo klonlandı ve çalışma dalı `feat/devB-mobile` olarak ayarlandı; Geliştirici A'nın backend kodları ve API sözleşmesi incelendi.
+  2. Python `3.12.10` kurularak `.venv` ortamında `flet==1.1.4`, `httpx==0.29.0`, `pandas==3.1.2`, `matplotlib==3.11.2`, `ipykernel==7.4.0`, `nbclient==0.11.0`, `nbformat==5.11.1`, `pytest==9.2.0` doğrulandı.
+  3. Veri analizi ve model modülü geliştirildi: `data/ornek.csv` (24 ardışık ay yapay veri), `src/veri.py`, `src/model.py` (`GiderTahminModeli(window=3)`, `kronolojik_degerlendir`), `tests/test_veri.py`, `tests/test_model.py` ve `notebooks/kesif.ipynb` (`nbclient` ile yürütüldü).
+  4. İletişim API modülü geliştirildi: `src/api_iletisim.py` (`GET/POST /tickets`, `PATCH /tickets/{id}`, `GET/POST /announcements`) ve `tests/test_iletisim.py`.
+  5. Flet 1.1.4 mobil uygulaması geliştirildi: `main.py`, `mobile/main.py`, `mobile/pyproject.toml`, `mobile/requirements.txt` ve 10 rol bazlı ekran (`mobile/site_ui/screens/*`).
+  6. Temiz ASCII staging klasöründe (`C:\Users\Solin\mobil_site_apk_build`) `flet build apk` çalıştırılarak ilk APK (`138,06 MB`) üretilip `aapt2` ile doğrulandı.
+- **Karşılaşılan Sorunlar ve Çözümleri:**
+  - *Sorun:* Bilgisayarda Python `3.14.2` vardı; `3.12.10` ile eşitlendi.
+  - *Sorun:* Flet `1.1.4` API değişiklikleri (`ElevatedButton`, `TextField.helper_text`, `page.window.width`) uyarlandı.
+  - *Sorun:* Gradle Türkçe klasör yolu hatası, `mobile/` kaynaklarının ASCII dizine kopyalanmasıyla çözüldü.
+
+---
+
+## 2026-12-14 — Geliştirici B (Solin — `solinss`)
+
+- **Dal:** `feat/devB-mobile`
+- **Amaç:** Özgün UI/UX konsepti (kömür-siyah zemin `#1B1F22`, dumanlı gri cam kartlar `#3B4248`, buz-turkuaz vurgu `#BDDCE0`, yüzen koyu alt dock, mimari giriş görseli ve özgün logo) tasarlamak ve canlı önizlemede doğrulamak.
+- **Yapılan İşler:**
+  1. `mobile/assets/login_hero.jpg`, `mobile/assets/app_logo.jpg` ve `mobile/assets/icon.png` üretilip optimize edildi.
+  2. `theme.py`, `components.py`, `navigation.py`, `app.py`, `screens/giris.py` ve `screens/ozet.py` yeni tasarım sistemiyle güncellendi ve canlı Flet web önizlemesinde (`127.0.0.1:8550`) doğrulandı.
+
+---
+
+## 2026-12-15 — Geliştirici B (Solin — `solinss`)
+
+- **Dal:** `feat/devB-mobile` (tarihsel not: kayıt sırasında yerel çalışmada yazılmış, ardından `521d62b` ve `0f0fdb2` commit'leriyle GitHub'a yüklenip PR #1 açılmıştır)
+- **Yapılan İşler:**
+  1. İzole demo veritabanında 14 senaryolu canlı API E2E testi (**14/14 BAŞARILI**) ve `360/390/430 px` tarayıcı QA doğrulaması tamamlandı.
+  2. Son arayüz tasarımı ve tüm QA düzeltmeleriyle nihai Android APK (`MobilSiteYonetim-v1.0.0.apk`, `139,69 MB`, `targetSdkVersion: 36`, SHA-256: `2F9D1FA34AFA7D804C5970D33618CED4B7132A261F8D12D40659FD4ABAC66037`) üretilip `aapt2` ile doğrulandı.
+  3. `.gitignore`, `docs/TEST_RAPORU.md`, `docs/GELISTIRME_GUNLUGU.md` ve `README.md` güncellendi.
+
+---
+
+## 2026-12-15 — Kontrollü Entegrasyon (`integration/merge-a-b`)
+
+- **Dal:** `integration/merge-a-b` (`origin/dev` @ `69f6c9f` tabanından oluşturuldu)
+- **Amaç:** `origin/feat/devA-backend` (`78b8e2f`) ve `origin/feat/devB-mobile` (`0f0fdb2`) dallarını güvenli yedekleme sonrası kontrollü biçimde birleştirmek, 3 dokümantasyon çakışmasını iki geliştiricinin katkılarını koruyarak çözmek, kök `requirements.txt` ve GitHub Actions CI'ı birleşik projeye uyarlamak, birleşik + kalıcı E2E testlerini ve canlı FastAPI + Flet kontrollerini doğrulamak.
+- **Durum:** Devam ediyor (birleşik test ve CI doğrulaması tamamlandığında kesin sonuçlar işlenecektir).
