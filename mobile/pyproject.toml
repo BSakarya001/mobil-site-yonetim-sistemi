@@ -1,0 +1,22 @@
+[project]
+name = "mobil-site-yonetim-sistemi"
+version = "1.0.0"
+description = "Python/Flet tabanlı Mobil Site Yönetim Sistemi Android istemcisi"
+requires-python = ">=3.12"
+dependencies = [
+    "flet==1.1.4",
+    "httpx==0.29.0",
+]
+
+[tool.flet]
+org = "edu.mbu1.siteyonetim"
+product = "Site Yönetim"
+company = "MBU1 Proje Ekibi"
+copyright = "Akademik Demo — 2026"
+
+[tool.flet.app]
+path = "."
+module = "main"
+
+[tool.flet.android.permission]
+"android.permission.INTERNET" = true

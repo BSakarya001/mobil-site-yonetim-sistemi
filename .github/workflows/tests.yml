@@ -1,0 +1,41 @@
+name: Birleşik Otomatik Testler (CI)
+
+on:
+  push:
+    branches: [main, dev, feat/devA-backend, feat/devB-mobile, integration/merge-a-b]
+  pull_request:
+    branches: [main, dev]
+
+jobs:
+  combined-tests:
+    name: Pytest — Backend, İletişim, Veri ve E2E (Python 3.12)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Depoyu indir
+        uses: actions/checkout@v4
+
+      - name: Python 3.12 kurulumu
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Bağımlılıkları yükle
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip check
+
+      - name: Türkçe PDF fontu kontrolü
+        run: |
+          if [ ! -f /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf ]; then
+            sudo apt-get update && sudo apt-get install -y fonts-dejavu-core
+          fi
+
+      - name: Birleşik testleri çalıştır
+        env:
+          APP_ENV: test
+          JWT_SECRET: ci-temporary-test-secret-key-at-least-32-chars
+          VERIFY_BASE_URL: http://192.168.1.50:8000
+        run: python -m pytest -v

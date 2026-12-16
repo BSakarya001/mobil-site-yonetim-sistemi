@@ -1,0 +1,5 @@
+# Yalnızca Android / Flet mobil istemci Python bağımlılıkları (Geliştirici B)
+# Sunucu (fastapi, uvicorn, reportlab) ve veri analizi (pandas, matplotlib) paketleri
+# mobil APK paketine dahil edilmez.
+flet==1.1.4
+httpx==0.29.0
