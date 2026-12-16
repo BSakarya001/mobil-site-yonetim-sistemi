@@ -2,7 +2,7 @@
 
 Bu rapor, Geliştirici A (`feat/devA-backend`) ve Geliştirici B (`feat/devB-mobile`) dallarının bireysel tarihsel test sonuçlarını ile `integration/merge-a-b` dalında gerçekleştirilen bağımsız birleşik entegrasyon doğrulamalarını birbirinden ayrı olarak belgelemektedir.
 
-> **Açık Beyan:** Fiziksel Android cihaz üzerinde temel işlevlerin tamamı (APK kurulumu, gerçek FastAPI bağlantısı, 3 rol girişi, 600 TL onay / 500 TL ret, dekont yükleme/önizleme, PDF makbuz, Google Lens ile gerçek QR doğrulama, toplu aidat, arıza talebi, duyuru, denetçi salt-okunur ve Wi-Fi kesintisi) başarıyla doğrulanmıştır. Test sırasında tespit edilen **API adresinin kalıcı saklanmaması** ve **ana panel grafik tutar yazılarının kesilmesi** kusurları kaynak kodda giderilip `60/60` otomatik testle doğrulanmıştır; ancak bu iki düzeltmenin **yeni APK üzerinde fiziksel cihazla yeniden doğrulanması henüz yapılmamıştır (BEKLİYOR)**.
+> **Açık Beyan:** Fiziksel Android cihaz (**Redmi 10A, Android 11**) üzerinde hem temel işlevlerin tamamı hem de nihai APK (`MobilSiteYonetim-v1.0.0-final-37b03c0.apk`, commit `37b03c0`) ile `FIX-01` (kalıcı API sunucu adresi) ve `FIX-02` (küçük ekran ana panel grafik tutar etiketleri) düzeltmeleri başarıyla doğrulanmıştır. Önceki APK turunda doğrulanan senaryolar (ödeme onay/red, dekont, PDF, Google Lens QR, toplu aidat, arıza talebi, duyuru, denetçi salt-okunur, Wi-Fi kesintisi) ile nihai APK üzerinde yeniden doğrulanan senaryolar aşağıda açıkça ayrılmıştır.
 
 ---
 
@@ -50,41 +50,43 @@ Bu rapor, Geliştirici A (`feat/devA-backend`) ve Geliştirici B (`feat/devB-mob
 
 ---
 
-## 3. Raporlanan Android APK Bilgileri (Geliştirici B — İkili Dosya Bağımsız İncelenmedi)
+## 3. Nihai Android APK Doğrulama Bilgileri (2026-12-16)
 
-| Alan | Raporlanan Değer | Doğrulama Durumu |
+| Alan | Gerçek Değer | Doğrulama Durumu |
 |---|---|---|
-| **Dosya Adı** | `MobilSiteYonetim-v1.0.0.apk` *(Git dışında)* | Rapordan alındı |
-| **Boyut** | `139,69 MB` (`146.480.022 bayt`) | Rapordan alındı |
-| **Sürüm** | `1.0.0` (`versionCode: 1`) | `mobile/pyproject.toml` ile uyumlu |
-| **Paket Kimliği** | `edu.mbu1.siteyonetim.mobil_site_yonetim_sistemi` | `mobile/pyproject.toml` ile uyumlu |
-| **Derleme Tarihi** | `2026-12-15 02:04:07` | Rapordan alındı |
-| **Raporlanan SHA-256** | `2F9D1FA34AFA7D804C5970D33618CED4B7132A261F8D12D40659FD4ABAC66037` | İkili dosya incelenmedi |
-| **Hedef / Derleme SDK** | `compileSdkVersion=36`, `targetSdkVersion=36` (Android 16) | Rapordan alındı |
+| **Nihai Dosya Adı** | `MobilSiteYonetim-v1.0.0-final-37b03c0.apk` *(Git dışında)* | **DOĞRULANDI** |
+| **Kaynak Dal / Commit SHA** | `integration/merge-a-b` @ `37b03c032957888e57c8eedec0d0c87b8b95e861` | **DOĞRULANDI** |
+| **Dosya Boyutu** | `146.485.422 bayt` (`~139,70 MB`) | **DOĞRULANDI** |
+| **SHA-256** | `4574E6D65371D2AA9E1476DDE811C6343FF24482E3E7A8292B9B8A610540C165` | **EŞLEŞTİ** (bilgisayarda doğrulandı) |
+| **Güvenlik Taraması** | Microsoft Defender taraması: **Tehdit bulunmadı** | **DOĞRULANDI** |
+| **Paket Kimliği / Sürüm** | `edu.mbu1.siteyonetim.mobil_site_yonetim_sistemi` / `1.0.0` (`versionCode: 1`) | `mobile/pyproject.toml` ile uyumlu |
 | **İzinler** | Yalnızca `android.permission.INTERNET` | `mobile/pyproject.toml` ile doğrulandı |
-| **Derlendiği Commit SHA / İmza Türü** | Belgelenmemiş | **DOĞRULANAMADI** |
+| **Fiziksel Test Cihazı** | **Redmi 10A — Android 11** | Kurulum ve açılış **BAŞARILI** |
+
+*(Tarihsel not: Önceki ara APK adayı `MobilSiteYonetim-v1.0.0.apk`, `146.480.022 bayt`, SHA-256 `2F9D1FA34AFA7D804C5970D33618CED4B7132A261F8D12D40659FD4ABAC66037` ilk fiziksel test turunda kullanılmıştır.)*
 
 ---
 
 ## 4. Fiziksel Android Telefon Manuel Kabul Testleri (2026-12-15 / 2026-12-16)
 
-İzole demo veritabanı (`runtime/android_test_20261215_172421/android_demo.db`) ve canlı yerel Wi-Fi FastAPI sunucusu üzerinden gerçek Android cihazda yapılan test sonuçları aşağıdadır:
+İzole demo veritabanı (`runtime/android_test_20261215_172421/android_demo.db`) ve canlı yerel Wi-Fi FastAPI sunucusu üzerinden gerçek Android cihazda (**Redmi 10A, Android 11**) yapılan test sonuçları aşağıdadır. İlk turda (ara APK) doğrulanan senaryolar ile nihai APK (`37b03c0`) üzerinde yeniden doğrulanan senaryolar ayrı sütunda belirtilmiştir:
 
-| ID | Fiziksel Android Kabul Testi | Gerçek Gözlem / Sonuç | Durum |
+| ID | Fiziksel Android Kabul Testi | Gerçek Gözlem / Sonuç | Test Edilen APK | Durum |
+|---|---|---|---|---|
+| AND-01 | APK dosyasının fiziksel Android telefona kurulup açılması | Redmi 10A (Android 11) üzerinde kurulum ve açılış sorunsuz | Nihai APK (`37b03c0`) | **BAŞARILI** |
+| AND-02 | Aynı Wi-Fi ağında gerçek FastAPI bağlantısı ve kalıcı adres | Gerçek FastAPI bağlantısı, yönetici girişi, kapat-aç ve çıkış sonrası adres koruma + bağlantı testi başarılı | Nihai APK (`37b03c0`) | **BAŞARILI** |
+| AND-03 | Üç rol (`ADMIN`, `RESIDENT`, `AUDITOR`) girişleri ve denetçi salt-okunur izolasyonu | 3 rol girişi çalıştı; denetçi finansal kayıtları gördü, kayıt ekleme butonu bulunmadı *(Yönetici girişi nihai APK'da tekrar doğrulandı)* | Ara APK (3 rol) + Nihai APK (`ADMIN`) | **BAŞARILI** |
+| AND-04 | Toplu aidat tahakkuku ve borç yansıması | 4 daireye Ocak 2027 için toplam **6.000 TL** aidat oluşturuldu; site sakini hesabında **3.900 TL** kalan borç doğrulandı *(Nihai APK'da tekrar çalıştırılmadı; mevcut kayıtlar korundu)* | Ara APK | **BAŞARILI** |
+| AND-05 | Kısmi ödeme, dekont yükleme/önizleme, onay/red ve kasa güncellemesi | Dekont yükleme ve önizleme çalıştı; **600 TL** onay sonrası borç **1.500 TL → 900 TL**, net kasa **6.950 TL → 7.550 TL**; **500 TL** ret bakiyeyi değiştirmedi *(Nihai APK'da mevcut 7.550 TL kasa doğrulandı)* | Ara APK + Nihai APK (bakiye) | **BAŞARILI** |
+| AND-06 | QR kodlu PDF tahsilat makbuzu üretimi, indirme, paylaşma ve açma | PDF makbuz oluşturuldu, indirildi, paylaşıldı ve Android cihazda açıldı *(Nihai APK'da tekrar çalıştırılmadı)* | Ara APK | **BAŞARILI** |
+| AND-07 | **Zorunlu P0 QR Testi:** Google Lens ile gerçek QR okutma + uygulama içi doğrulama | **Google Lens** ile PDF üzerindeki gerçek QR kod okutularak merkezi sunucudan doğrulandı; uygulama içinde geçerli ve geçersiz makbuz doğrulaması doğrulandı *(Nihai APK'da tekrar çalıştırılmadı)* | Ara APK | **BAŞARILI** |
+| AND-08 | Arıza talebi, duyuru ve ana panel grafik uyumluluğu | Asansör arızası talebi, yönetici notu/çözüm ve duyurular çalıştı; nihai APK'da Kasım ve Aralık grafikleri alt alta, tüm tutar etiketleri kesilmeden okundu | Ara APK (talep/duyuru) + Nihai APK (grafik/duyurular) | **BAŞARILI** |
+| AND-09 | Wi-Fi kesintisi hata yönetimi ve yeniden bağlanma | Wi-Fi kesildiğinde hata mesajı gösterildi; bağlantı geri gelince veriler yeniden yüklendi *(Nihai APK'da tekrar çalıştırılmadı)* | Ara APK | **BAŞARILI** |
+
+### 4.1. Nihai APK (`37b03c0`) Üzerinde 2026-12-16 Fiziksel Doğrulama Özeti (Redmi 10A, Android 11)
+
+| ID | Doğrulanan Düzeltme / Metrik | Gerçek Gözlem | Durum |
 |---|---|---|---|
-| AND-01 | APK dosyasının fiziksel Android telefona kurulup açılması | Yeni APK telefona başarıyla kuruldu ve açıldı | **BAŞARILI** |
-| AND-02 | Aynı Wi-Fi ağında gerçek FastAPI sunucusuna bağlantı | Canlı FastAPI sunucusuna başarıyla bağlanıldı *(Not: ilk turda adres yeniden açılışta sıfırlandı; kaynak kodda düzeltildi, yeni APK ile tekrar doğrulama bekliyor)* | **KISMEN (Yeni APK ile kalıcılık tekrar testi BEKLİYOR)** |
-| AND-03 | Üç rol (`ADMIN`, `RESIDENT`, `AUDITOR`) girişleri ve denetçi salt-okunur izolasyonu | Yönetici, site sakini ve denetçi girişleri çalıştı; denetçi finansal kayıtları gördü, kayıt ekleme butonu görünmedi | **BAŞARILI** |
-| AND-04 | Toplu aidat tahakkuku ve borç yansıması | 4 daireye Ocak 2027 için toplam **6.000 TL** (daire başı 1.500 TL) aidat oluşturuldu; site sakini hesabında **3.900 TL** kalan borç doğrulandı | **BAŞARILI** |
-| AND-05 | Kısmi ödeme, dekont yükleme/önizleme, onay/red ve kasa güncellemesi | Dekont yükleme ve önizleme çalıştı; **600 TL** ödeme onayı sonrası ilgili borç **1.500 TL → 900 TL** oldu, net kasa **6.950 TL → 7.550 TL** yükseldi; **500 TL** ödeme reddi bakiyeyi değiştirmedi | **BAŞARILI** |
-| AND-06 | QR kodlu PDF tahsilat makbuzu üretimi, indirme, paylaşma ve açma | PDF makbuz oluşturuldu, indirildi, paylaşıldı ve Android cihazda açıldı | **BAŞARILI** |
-| AND-07 | **Zorunlu P0 QR Testi:** Gerçek kamera/Google Lens ile QR okutma + uygulama içi doğrulama | **Google Lens** ile PDF üzerindeki gerçek QR kod okutularak merkezi sunucudan doğrulandı; uygulama içinde geçerli ve geçersiz makbuz doğrulaması doğrulandı | **BAŞARILI** |
-| AND-08 | Arıza talebi, duyuru ve mobil arayüz uyumluluğu | Asansör arızası talebi oluşturuldu, yönetici notu ve çözüm durumu sakine yansıdı; duyuru yayınlandı ve diğer rollerde görüntülendi *(Not: dar ekranda ana panel grafik tutar yazıları kesildi; kaynak kodda düzeltildi, yeni APK ile tekrar doğrulama bekliyor)* | **KISMEN (Yeni APK ile grafik tekrar testi BEKLİYOR)** |
-| AND-09 | Wi-Fi kesintisi hata yönetimi ve yeniden bağlanma | Wi-Fi kesildiğinde hata mesajı gösterildi; bağlantı geri geldiğinde veriler yeniden yüklendi | **BAŞARILI** |
-
-### 4.1. Yeni APK ile Fiziksel Cihazda Yeniden Doğrulanacak 2 Düzeltme (**BEKLİYOR**)
-
-| ID | Düzeltilen Kusur | Kaynak Kod & Otomatik Test Durumu | Yeni APK Fiziksel Cihaz Durumu |
-|---|---|---|---|
-| FIX-01 | API sunucu adresinin uygulama yeniden açılışında veya çıkışta sıfırlanması | `mobile/site_ui/{utils,app,screens/giris}.py` düzeltildi; `tests/test_mobile_client_settings.py` (6/6 PASSED) | **BEKLİYOR (Yeni APK gerekli)** |
-| FIX-02 | Dar ekranda ana panel grafik tutar etiketlerinin kesilmesi | `mobile/site_ui/components.py` (`hero_chart_card` dikey ay kartları) düzeltildi; `tests/test_mobile_client_settings.py` (1/1 PASSED) | **BEKLİYOR (Yeni APK gerekli)** |
+| FIX-01 | API sunucu adresi kalıcılığı (kapat-aç + çıkış + bağlantı testi) | Adres kaydedildi; uygulama tamamen kapatılıp yeniden açıldığında ve yönetici hesabından çıkış yapıldığında adres korundu; bağlantı testi başarılı | **BAŞARILI** |
+| FIX-02 | Ana panel finansal grafik tutar etiketleri | Yönetici ana panelinde Kasım ve Aralık grafikleri alt alta görüntülendi; gelir, gider ve net tutar etiketleri kesilmeden okundu | **BAŞARILI** |
+| MET-01 | Yönetici ana paneli canlı finans metrikleri | Net kasa: **7.550 TL**, Kalan toplam borç: **17.400 TL**, Toplam gider: **3.050 TL**, Tahsilat oranı: **%3,33**, Bekleyen ödeme onayı: **0**; önceki duyurular ve test kayıtları korundu | **BAŞARILI** |

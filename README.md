@@ -2,7 +2,7 @@
 
 Python, Flet, FastAPI ve SQLite tabanlı; aidat tahakkuku, ödeme bildirimi ve onayı, gelir-gider yönetimi, **QR kodlu PDF tahsilat makbuzu + merkezi belge doğrulaması**, arıza/duyuru iletişimi ve aylık finansal veri analizi özelliklerine sahip mobil istemci-sunucu sistemi.
 
-> **Entegrasyon Durumu (`integration/merge-a-b` — 2026-12-15):** Geliştirici A (**Büşra — `BSakarya001`**) sorumluluğundaki merkezi FastAPI backend, SQLite veritabanı, güvenlik, finans ve QR PDF sistemi ile Geliştirici B (**Solin — `solinss`**) sorumluluğundaki Flet 1.1.4 mobil uygulaması, arıza/duyuru iletişim API'si (`src/api_iletisim.py`), yapay aylık finansal veri analizi (`data/ornek.csv`, `src/veri.py`, `src/model.py`, `notebooks/kesif.ipynb`) bu entegrasyon dalında birleştirilmiştir. Fiziksel Android telefon kurulum ve yerleşik kamera QR tarama testleri (`AND-01..AND-09`) iki geliştirici tarafından birlikte gerçekleştirilecektir (**BEKLİYOR**).
+> **Proje Durumu (2026-12-16 — Teslime Hazır):** Geliştirici A (**Büşra — `BSakarya001`**) backend/güvenlik/PDF-QR sistemi ile Geliştirici B (**Solin — `solinss`**) Flet 1.1.4 mobil uygulaması, `src/api_iletisim.py` ve veri analizi/model çalışmaları `integration/merge-a-b` dalında birleştirilmiştir. **60/60 otomatik test** (yerel + GitHub Actions CI `#49785456490`) ve **Redmi 10A (Android 11)** üzerinde nihai APK (`MobilSiteYonetim-v1.0.0-final-37b03c0.apk`) dahil fiziksel cihaz doğrulamaları başarıyla tamamlanmıştır.
 
 ---
 
@@ -34,9 +34,9 @@ Konut sitelerinde aidat takibi, kısmi ödemeler, banka dekontlarının kontrol�
 | Arıza/talep ve duyuru API (`src/api_iletisim.py`) + otomatik router bağlantısı | Geliştirici B | **Tamamlandı** |
 | Flet 1.1.4 mobil istemci (`main.py`, `mobile/`), 10 rol bazlı ekran, 2026 koyu tema | Geliştirici B | **Tamamlandı** |
 | Yapay aylık CSV, veri temizleme, `GiderTahminModeli(w=3)` ve EDA Notebook | Geliştirici B | **Tamamlandı** |
-| Birleşik otomatik testler (`pytest`) ve GitHub Actions CI | Geliştirici A + B | **Tamamlandı** |
-| Android APK derlemesi (`MobilSiteYonetim-v1.0.0.apk`, `aapt2` raporlandı) | Geliştirici B | **Raporlandı (Nihai birleştirme sonrası yeniden derleme önerilir)** |
-| Fiziksel Android telefon kurulumu, yerleşik kamera QR taraması (`AND-01..AND-09`) | Geliştirici A + B | **Bekliyor** |
+| Birleşik otomatik testler (`pytest` — 60/60) ve GitHub Actions CI | Geliştirici A + B | **Tamamlandı** |
+| Nihai Android APK derlemesi (`MobilSiteYonetim-v1.0.0-final-37b03c0.apk`, SHA-256 & Defender doğrulandı) | Geliştirici B + A | **Tamamlandı** |
+| Fiziksel Android telefon testleri (`Redmi 10A, Android 11` — Google Lens QR, FIX-01 & FIX-02 dahil) | Geliştirici A + B | **Tamamlandı** |
 
 > **Kapsam Dışı:** Gerçek banka/sanal POS entegrasyonu, gerçek para transferi, yasal e-fatura düzenleme, otomatik hukuki gecikme faizi ve uygulama içi özel kamera QR tarayıcısı (yerleşik telefon kamerası kullanılır) MVP kapsamı dışındadır.
 
@@ -264,9 +264,15 @@ Tüm 30+ API uç noktası için bkz. [`docs/API_SOZLESMESI.md`](docs/API_SOZLESM
 
 ---
 
-## 12. Android APK Süreci ve Bilinen Durum
+## 12. Android APK Süreci ve Doğrulanan Nihai APK
 
-APK derlemesi yalnızca `mobile/` kaynakları kullanılarak (sunucu ve pandas/matplotlib paketleri hariç) saf ASCII bir staging dizininde `flet build apk` ile gerçekleştirilir; `.apk` dosyaları `.gitignore` ile Git dışında tutulur. Geliştirici B tarafından raporlanan `MobilSiteYonetim-v1.0.0.apk` (`139,69 MB`, `edu.mbu1.siteyonetim.mobil_site_yonetim_sistemi`, `targetSdkVersion=36`, SHA-256: `2F9D1FA34AFA7D804C5970D33618CED4B7132A261F8D12D40659FD4ABAC66037`) ikili dosyası henüz bağımsız incelenmemiş ve fiziksel Android cihazda test edilmemiştir. Nihai `dev` birleştirmesi ve fiziksel telefon testlerinin ardından temiz commit SHA'sı ve imza bilgileriyle nihai APK üretilmesi önerilir.
+APK derlemesi yalnızca `mobile/` kaynakları kullanılarak (sunucu ve pandas/matplotlib paketleri hariç) saf ASCII bir staging dizininde `flet build apk` ile gerçekleştirilir; `.apk` dosyaları `.gitignore` ile Git dışında tutulur.
+
+- **Nihai Dosya:** `MobilSiteYonetim-v1.0.0-final-37b03c0.apk` (`146.485.422 bayt`, Git dışında)
+- **Kaynak Dal / Commit:** `integration/merge-a-b` @ `37b03c032957888e57c8eedec0d0c87b8b95e861`
+- **Paket Kimliği / Sürüm:** `edu.mbu1.siteyonetim.mobil_site_yonetim_sistemi` / `1.0.0` (yalnız `android.permission.INTERNET`)
+- **SHA-256:** `4574E6D65371D2AA9E1476DDE811C6343FF24482E3E7A8292B9B8A610540C165` *(bilgisayarda doğrulandı, Microsoft Defender temiz)*
+- **Fiziksel Cihaz Doğrulaması:** **Redmi 10A (Android 11)** üzerinde kurulum, gerçek FastAPI bağlantısı, kalıcı API adresi (`FIX-01`), küçük ekran dikey grafik etiketleri (`FIX-02`) ve Google Lens ile merkezi QR doğrulaması başarıyla tamamlandı (ayrıntılar: [`docs/TEST_RAPORU.md`](docs/TEST_RAPORU.md)).
 
 ---
 
@@ -290,5 +296,5 @@ APK derlemesi yalnızca `mobile/` kaynakları kullanılarak (sunucu ve pandas/ma
 
 ## 15. Bilinen Sınırlamalar ve Kaynaklar
 
-- **Bilinen Sınırlamalar:** Fiziksel Android telefon kurulum ve yerleşik kamera QR tarama testleri (`AND-01..AND-09`) ile `docs/ekranlar/` ekran görüntüleri henüz tamamlanmamıştır (`BEKLİYOR`). Mevcut hız sınırlayıcı tek sunuculu bellek içi yapıdadır; onaylı ödemelerin ters işlemi (iptal/iade) MVP dışındadır.
+- **Bilinen Sınırlamalar:** `docs/ekranlar/` klasörüne fiziksel cihaz ekran görüntülerinin eklenmesi isteğe bağlı sunum iyileştirmesi olarak bırakılmıştır. Mevcut hız sınırlayıcı tek sunuculu bellek içi yapıdadır; onaylı ödemelerin ters işlemi (iptal/iade) MVP dışındadır. Üretim/dış ağda ters vekil arkasında HTTPS zorunludur.
 - **Kaynaklar:** FastAPI (https://fastapi.tiangolo.com/), Pydantic v2 (https://docs.pydantic.dev/), Python `sqlite3` (https://docs.python.org/3/library/sqlite3.html), ReportLab (https://www.reportlab.com/), PyJWT (https://pyjwt.readthedocs.io/), pwdlib/Argon2 (https://frankie567.github.io/pwdlib/), Flet (https://flet.dev/docs/), [`docs/ANA_TEKNIK_SARTNAME.md`](docs/ANA_TEKNIK_SARTNAME.md).
