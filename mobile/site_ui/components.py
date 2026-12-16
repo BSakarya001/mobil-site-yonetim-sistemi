@@ -345,6 +345,9 @@ def hero_chart_card(
                 ),
                 ft.Row(
                     alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                    wrap=True,
+                    spacing=8,
+                    run_spacing=4,
                     controls=[
                         ft.Text(
                             f"{left_label}: {format_kurus_tl(fallback_income_kurus)}",
@@ -363,26 +366,26 @@ def hero_chart_card(
             ],
         )
     elif 1 <= len(recent) <= 2:
-        # 1–2 gerçek ay varsa dar tek çubuk yerine dengeli ikili Gelir / Gider karşılaştırma sütunları
+        # 1–2 gerçek ay varsa küçük ekranlarda (320-360 dp) tutar kesilmesini önlemek için
+        # ay kartları alt alta yerleştirilir; her ay kendi tam genişliğinde Gelir/Gider çubuklarını gösterir.
         max_val = max(
             [max(int(m.get("income_kurus", 0)), int(m.get("expense_kurus", 0))) for m in recent]
             or [1]
         )
         max_val = max(max_val, 1)
-        max_h = 84.0
+        max_h = 68.0
 
         month_groups: list[ft.Control] = []
         for item in recent:
             inc = int(item.get("income_kurus", 0))
             exp = int(item.get("expense_kurus", 0))
             net = int(item.get("net_kurus", inc - exp))
-            inc_h = max(32.0, (inc / max_val) * max_h) if inc > 0 else 28.0
-            exp_h = max(32.0, (exp / max_val) * max_h) if exp > 0 else 28.0
+            inc_h = max(30.0, (inc / max_val) * max_h) if inc > 0 else 28.0
+            exp_h = max(30.0, (exp / max_val) * max_h) if exp > 0 else 28.0
             m_lbl = f"{_short_month_label(str(item.get('month', '')))} {str(item.get('month', ''))[:4]}"
 
             month_groups.append(
                 ft.Container(
-                    expand=True,
                     bgcolor=theme.SURFACE_ALT,
                     border=ft.Border.all(1, theme.BORDER_SUBTLE),
                     border_radius=ft.BorderRadius.all(16),
@@ -393,13 +396,22 @@ def hero_chart_card(
                         controls=[
                             ft.Row(
                                 alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                                vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                                spacing=8,
                                 controls=[
-                                    ft.Text(m_lbl, size=11.5, weight=ft.FontWeight.W_600, color=theme.TEXT_SECONDARY),
+                                    ft.Text(
+                                        m_lbl,
+                                        size=12,
+                                        weight=ft.FontWeight.W_700,
+                                        color=theme.TEXT_SECONDARY,
+                                    ),
                                     ft.Text(
                                         f"Net {format_kurus_tl(net)}",
-                                        size=11,
+                                        size=11.5,
                                         weight=ft.FontWeight.W_600,
                                         color=theme.SUCCESS_FG if net >= 0 else theme.DANGER_FG,
+                                        text_align=ft.TextAlign.RIGHT,
+                                        expand=True,
                                     ),
                                 ],
                             ),
@@ -409,27 +421,24 @@ def hero_chart_card(
                                 controls=[
                                     ft.Container(
                                         expand=True,
-                                        height=max_h + 22,
                                         alignment=ft.Alignment.BOTTOM_CENTER,
                                         content=ft.Column(
                                             alignment=ft.MainAxisAlignment.END,
-                                            horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                                            horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
                                             spacing=4,
                                             controls=[
                                                 ft.Text(
                                                     format_kurus_tl(inc),
-                                                    size=10.5,
+                                                    size=11,
                                                     weight=ft.FontWeight.W_600,
                                                     color=theme.ICE_TURQUOISE_LIGHT,
-                                                    max_lines=1,
-                                                    overflow=ft.TextOverflow.ELLIPSIS,
+                                                    text_align=ft.TextAlign.CENTER,
                                                 ),
                                                 ft.Container(
                                                     height=inc_h,
-                                                    width=140,
                                                     bgcolor=theme.ICE_TURQUOISE,
                                                     border_radius=ft.BorderRadius.all(12),
-                                                    padding=ft.Padding.only(bottom=7),
+                                                    padding=ft.Padding.only(bottom=6, left=4, right=4),
                                                     alignment=ft.Alignment.BOTTOM_CENTER,
                                                     content=ft.Text(
                                                         left_label,
@@ -443,27 +452,24 @@ def hero_chart_card(
                                     ),
                                     ft.Container(
                                         expand=True,
-                                        height=max_h + 22,
                                         alignment=ft.Alignment.BOTTOM_CENTER,
                                         content=ft.Column(
                                             alignment=ft.MainAxisAlignment.END,
-                                            horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                                            horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
                                             spacing=4,
                                             controls=[
                                                 ft.Text(
                                                     format_kurus_tl(exp),
-                                                    size=10.5,
+                                                    size=11,
                                                     weight=ft.FontWeight.W_600,
                                                     color=theme.DANGER_FG,
-                                                    max_lines=1,
-                                                    overflow=ft.TextOverflow.ELLIPSIS,
+                                                    text_align=ft.TextAlign.CENTER,
                                                 ),
                                                 ft.Container(
                                                     height=exp_h,
-                                                    width=140,
                                                     bgcolor="#66717A",
                                                     border_radius=ft.BorderRadius.all(12),
-                                                    padding=ft.Padding.only(bottom=7),
+                                                    padding=ft.Padding.only(bottom=6, left=4, right=4),
                                                     alignment=ft.Alignment.BOTTOM_CENTER,
                                                     content=ft.Text(
                                                         right_label,
@@ -482,7 +488,7 @@ def hero_chart_card(
                 )
             )
 
-        chart_area = ft.Row(spacing=8, controls=month_groups)
+        chart_area = ft.Column(spacing=10, controls=month_groups)
     else:
         total_flow = fallback_income_kurus + fallback_expense_kurus
         inc_ratio = (fallback_income_kurus / total_flow) if total_flow > 0 else 0.0
@@ -503,6 +509,9 @@ def hero_chart_card(
                     ),
                     ft.Row(
                         alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                        wrap=True,
+                        spacing=8,
+                        run_spacing=4,
                         controls=[
                             ft.Text(
                                 f"{left_label}: {format_kurus_tl(fallback_income_kurus)}",

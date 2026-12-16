@@ -12,6 +12,7 @@ from . import components as ui
 from . import navigation
 from . import theme
 from .api_client import DEFAULT_API_BASE_URL, SiteApiClient
+from .utils import load_saved_api_url, save_api_url
 from .screens.aidatlar import build_aidatlar_screen
 from .screens.daireler import build_daireler_screen
 from .screens.duyurular import build_duyurular_screen
@@ -31,7 +32,7 @@ class SiteYonetimApp:
 
     def __init__(self, page: ft.Page) -> None:
         self.page = page
-        initial_url = os.getenv("SITE_API_URL", DEFAULT_API_BASE_URL)
+        initial_url = load_saved_api_url() or os.getenv("SITE_API_URL") or DEFAULT_API_BASE_URL
         self.api = SiteApiClient(
             base_url=initial_url,
             demo_mode=False,
@@ -116,6 +117,12 @@ class SiteYonetimApp:
         """Flet 1.x servislerini (FilePicker, Share vb.) güvenli biçimde kaydeder."""
         if service not in self.page.services:
             self.page.services.append(service)
+
+    def save_api_base_url(self, raw_url: str) -> tuple[bool, str]:
+        """API sunucu adresini doğrular, cihaza kalıcı kaydeder ve aktif istemciye uygular."""
+        saved_ok, normalized = save_api_url(raw_url)
+        self.api.set_base_url(normalized)
+        return saved_ok, normalized
 
     def _handle_unauthorized(self) -> None:
         self.show_login()

@@ -16,7 +16,8 @@ import flet as ft
 
 from .. import components as ui
 from .. import theme
-from ..api_client import ApiError
+from ..api_client import ApiError, SiteApiClient
+from ..utils import validate_and_normalize_api_url
 
 
 def _dark_pill_input(
@@ -180,12 +181,24 @@ def build_giris_screen(app: Any) -> ft.Control:
 
         def _test_conn(_ev: ft.ControlEvent) -> None:
             raw = (url_f.value or "").strip()
-            if raw:
-                app.api.set_base_url(raw)
-                url_f.value = app.api.base_url
-            app.api.demo_mode = bool(demo_sw.value)
+            if not bool(demo_sw.value):
+                try:
+                    candidate_url = validate_and_normalize_api_url(raw)
+                except ValueError as err:
+                    probe_lbl.value = str(err)
+                    probe_lbl.color = theme.DANGER_FG
+                    app.page.update()
+                    return
+            else:
+                candidate_url = app.api.base_url
+
+            # Yalnızca geçici istemci ile test et; kayıtlı sunucu adresini değiştirme
+            probe_client = SiteApiClient(
+                base_url=candidate_url,
+                demo_mode=bool(demo_sw.value),
+            )
             try:
-                res = app.api.health()
+                res = probe_client.health()
                 probe_lbl.value = f"Bağlantı başarılı: {res.get('status', 'ok')}"
                 probe_lbl.color = theme.SUCCESS_FG
             except ApiError as exc:
@@ -195,8 +208,16 @@ def build_giris_screen(app: Any) -> ft.Control:
 
         def _save(_ev: ft.ControlEvent) -> None:
             raw = (url_f.value or "").strip()
-            if raw:
-                app.api.set_base_url(raw)
+            try:
+                saved_ok, normalized = app.save_api_base_url(raw)
+            except ValueError as err:
+                probe_lbl.value = str(err)
+                probe_lbl.color = theme.DANGER_FG
+                app.page.update()
+                ui.show_snack(app.page, str(err), kind="warning")
+                return
+
+            url_f.value = normalized
             app.api.demo_mode = bool(demo_sw.value)
             demo_warn.visible = app.api.demo_mode
             server_badge_text.value = (
@@ -207,7 +228,14 @@ def build_giris_screen(app: Any) -> ft.Control:
             server_badge_text.color = theme.WARNING_FG if app.api.demo_mode else theme.TEXT_MUTED
             app.page.pop_dialog()
             app.page.update()
-            ui.show_snack(app.page, "Bağlantı ayarları güncellendi.", kind="info")
+            if saved_ok:
+                ui.show_snack(app.page, "Sunucu adresi kalıcı olarak kaydedildi.", kind="success")
+            else:
+                ui.show_snack(
+                    app.page,
+                    "Adres bu oturum için uygulandı ancak cihaza kalıcı olarak kaydedilemedi.",
+                    kind="warning",
+                )
 
         dlg = ft.AlertDialog(
             bgcolor=theme.SURFACE,
