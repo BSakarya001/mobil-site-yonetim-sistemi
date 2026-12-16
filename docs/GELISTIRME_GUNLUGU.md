@@ -83,4 +83,17 @@ Bu günlük yalnızca gerçek geliştirme tarihlerinde gerçekleştirilen ve do�
      - `mobile/site_ui/screens/odemeler.py`: `ft.Row(wrap=True)` içindeki `expand=True` çakışması kaldırılarak büyük gri alan hatası ve erişilemeyen `Onayla`/`Reddet` butonları düzeltildi; `Dekontu Önizle` için 240 px sınırlı `ft.Image(src=raw, fit=ft.BoxFit.CONTAIN)` uygulama içi önizleme penceresi eklendi; Makbuz & QR modalı butonları `ft.Row` içine alınıp sabit `width=340` kaldırıldı.
      - `mobile/site_ui/screens/giris.py`: Sunucu ayarları penceresindeki `Bağlantıyı Test Et` butonu `ft.Row` içine alındı, `Çevrimdışı DEMO Modu` kaydırmalı/iki satırlı duyarlı satıra dönüştürüldü, sabit `width=330` kaldırıldı ve `scrollable=True` eklendi.
      - `components.py`, `aidatlar.py`, `daireler.py`, `duyurular.py`, `finans.py`, `talepler.py`: Tüm `AlertDialog`'lar `scrollable=True` + duyarlı genişliğe alındı ve `SnackBar` sabit `width=376` kaldırıldı.
-- **Kalanlar:** Güncel commit'ten yeni Android APK derlenmesi (Geliştirici B) ve fiziksel Android telefon kabul testlerinin (`AND-01..AND-09`) yeniden doğrulanması (**BEKLİYOR**); ekip incelemesi sonrası `integration/merge-a-b` → `dev` → `main` aktarımı.
+- **Kalanlar:** Güncel commit'ten yeni Android APK derlenmesi ve fiziksel Android telefon kabul testlerinin tamamlanması.
+
+---
+
+## 2026-12-16 — Fiziksel Android Test Sonuçları, Kalıcı API Adresi & Grafik Düzeltmeleri (`integration/merge-a-b`)
+
+- **Dal:** `integration/merge-a-b`
+- **Gerçek Fiziksel Android Cihaz Test Sonuçları:**
+  - Yeni APK kurulumu, canlı FastAPI sunucu bağlantısı, 3 rol girişi (`ADMIN`/`RESIDENT`/`AUDITOR`), 600 TL kısmi ödeme onayı (borç 1.500 TL → 900 TL, net kasa 6.950 TL → 7.550 TL), 500 TL ödeme reddi, dekont yükleme ve önizleme, PDF makbuz üretimi/indirme/paylaşma/açma, **Google Lens ile gerçek QR kod okutma ve merkezi sunucudan doğrulama**, uygulama içi geçerli/geçersiz makbuz doğrulaması, 4 daireye Ocak 2027 için 6.000 TL toplu aidat (sakinde 3.900 TL kalan borç), asansör arıza talebi + yönetici notu/çözüm, duyuru yayınlama/okuma, denetçi salt-okunur görünüm ve Wi-Fi kesintisi hata yönetimi başarıyla doğrulandı.
+- **Tespit Edilen 2 Kusur ve Yapılan Düzeltmeler (Öncesinde `runtime/backups/fix_url_chart_20261216_121322/` SHA-256 doğrulamalı yedeği alındı):**
+  1. *API Sunucu Adresi Kalıcılığı (`mobile/site_ui/utils.py`, `app.py`, `screens/giris.py`):* Yalnızca `{"api_base_url": "..."}` saklayan tek kaynaklı atomik `client_settings.json` (`FLET_APP_STORAGE_DATA`) eklendi; boş/geçersiz URL reddi, depolama hatasında çökmeden kullanıcı uyarısı, çıkışta URL koruması ve `Bağlantıyı Test Et` işleminin kayıtlı adresi değiştirmemesi sağlandı. JWT/parola/kullanıcı bilgisi diske yazılmaz; sabit IP eklenmedi.
+  2. *Ana Panel Grafik Tutar Kesilmesi (`mobile/site_ui/components.py`):* `hero_chart_card` içinde 1–2 aylık kartlar küçük ekranlar (320–360 dp) için alt alta `ft.Column` yerleşimine alındı, sabit `width=140` kaldırıldı ve alt özet satırlarına `wrap=True` eklendi; finansal hesaplamalar değiştirilmedi.
+  3. *Otomatik Regresyon Testleri (`tests/test_mobile_client_settings.py`):* 7 yeni otomatik test eklendi; tam paket **60 passed, 0 failed, 0 skipped** (`120.27 s`), `py_compile` (`42` dosya), 10 ekran import, `git diff --check` ve 64 dosyalık gizli veri/sabit IP taraması temiz geçti.
+- **Kalanlar:** Bu 2 düzeltmenin yeni APK derlenerek fiziksel Android cihazda yeniden doğrulanması (**BEKLİYOR**); ardından ekip onayıyla `integration/merge-a-b` → `dev` → `main` aktarımı.

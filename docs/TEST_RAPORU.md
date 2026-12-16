@@ -2,23 +2,24 @@
 
 Bu rapor, Geliştirici A (`feat/devA-backend`) ve Geliştirici B (`feat/devB-mobile`) dallarının bireysel tarihsel test sonuçlarını ile `integration/merge-a-b` dalında gerçekleştirilen bağımsız birleşik entegrasyon doğrulamalarını birbirinden ayrı olarak belgelemektedir.
 
-> **Açık Beyan:** Fiziksel Android cihaz ve telefon kamerasıyla gerçek QR okutma testleri (`AND-01..AND-09`) henüz yapılmamıştır ve aşağıda **BEKLİYOR** olarak işaretlenmiştir.
+> **Açık Beyan:** Fiziksel Android cihaz üzerinde temel işlevlerin tamamı (APK kurulumu, gerçek FastAPI bağlantısı, 3 rol girişi, 600 TL onay / 500 TL ret, dekont yükleme/önizleme, PDF makbuz, Google Lens ile gerçek QR doğrulama, toplu aidat, arıza talebi, duyuru, denetçi salt-okunur ve Wi-Fi kesintisi) başarıyla doğrulanmıştır. Test sırasında tespit edilen **API adresinin kalıcı saklanmaması** ve **ana panel grafik tutar yazılarının kesilmesi** kusurları kaynak kodda giderilip `60/60` otomatik testle doğrulanmıştır; ancak bu iki düzeltmenin **yeni APK üzerinde fiziksel cihazla yeniden doğrulanması henüz yapılmamıştır (BEKLİYOR)**.
 
 ---
 
-## 1. Birleşik Entegrasyon Doğrulaması (`integration/merge-a-b` — 2026-12-15)
+## 1. Birleşik Entegrasyon Doğrulaması (`integration/merge-a-b` — 2026-12-15 / 2026-12-16)
 
 **Çalışma Ortamı:** Windows, Python `3.12.10`, Pytest `9.2.0`, FastAPI `0.168.0`, Flet `1.1.4`, HTTPX `0.29.0`, Pandas `3.1.2`, Matplotlib `3.11.2`  
 **`pip check` Sonucu:** `No broken requirements found.`
 
 | Doğrulama Paketi | Komut / Yöntem | Gerçek Sonuç | Durum |
 |---|---|---|---|
-| Mevcut Birleşik Paket (24 A + 21 B) | `.\.venv\Scripts\python.exe -m pytest -v` | **45 passed, 0 failed, 0 skipped** (`53.40 s`) | **BAŞARILI** |
-| Yeni Kalıcı E2E Paketi (`tests/test_e2e_client.py` — gerçek `SiteApiClient` ↔ canlı `Uvicorn`) | `.\.venv\Scripts\python.exe -m pytest -v tests/test_e2e_client.py` | **8 passed, 0 failed, 0 skipped** (`84.25 s`) | **BAŞARILI** |
-| Toplam Birleşik Otomatik Paket (24 A + 21 B + 8 E2E) | `.\.venv\Scripts\python.exe -m pytest -q` | **53 passed, 0 failed, 0 skipped** *(1 Starlette/httpx deprecation uyarısı)* | **BAŞARILI** |
-| Flet 1.1.4 + 10 Mobil Ekran Import ve Sözdizimi Kontrolü | `py_compile` (41 dosya) + `flet` ve 10 ekran import + `AlertDialog` duyarlılık denetimi | **41/41 dosya derlendi, 10/10 ekran hatasız, tüm AlertDialog'lar `scrollable=True` ve sabit genişliksiz** | **BAŞARILI** |
+| Önceki Birleşik Paket (24 A + 21 B) | `.\.venv\Scripts\python.exe -m pytest -v` | **45 passed, 0 failed, 0 skipped** (`53.40 s`) | **BAŞARILI** |
+| Kalıcı E2E Paketi (`tests/test_e2e_client.py` — gerçek `SiteApiClient` ↔ canlı `Uvicorn`) | `.\.venv\Scripts\python.exe -m pytest -v tests/test_e2e_client.py` | **8 passed, 0 failed, 0 skipped** (`84.25 s`) | **BAŞARILI** |
+| Kalıcı API URL & Ana Panel Grafik Testleri (`tests/test_mobile_client_settings.py`) | `.\.venv\Scripts\python.exe -m pytest -v` içinde | **7 passed, 0 failed, 0 skipped** | **BAŞARILI** |
+| **Güncel Toplam Birleşik Otomatik Paket (24 A + 21 B + 8 E2E + 7 Mobil Ayar/Grafik)** | `.\.venv\Scripts\python.exe -m pytest -v` (`2026-12-16`) | **60 passed, 0 failed, 0 skipped** (`120.27 s`, 1 adet `StarletteDeprecationWarning`) | **BAŞARILI** |
+| Flet 1.1.4 + 10 Mobil Ekran Import ve Sözdizimi Kontrolü | `py_compile` (42 dosya) + `flet` ve 10 ekran import + `AlertDialog` duyarlılık denetimi | **42/42 dosya derlendi, 10/10 ekran hatasız, tüm AlertDialog'lar `scrollable=True` ve sabit genişliksiz** | **BAŞARILI** |
 | İzole CLI Seed (2x), Online Yedekleme, Salt-Okunur `integrity_check` ve Geri Yükleme | `python -m src.db --init-demo` (×2), `--backup`, `mode=ro`, `--restore` | İlk seed oluşturdu, 2. seed tüm sayaçlar `0`, `integrity_check=ok` | **BAŞARILI** |
-| Güvenlik, Çakışma İşareti ve `git diff --check` Taraması | 63 dosya otomatik tarama | **0 çakışma işareti, 0 gizli anahtar kalıbı, `git diff --check` temiz** | **BAŞARILI** |
+| Güvenlik, Çakışma İşareti, Sabit IP ve `git diff --check` Taraması | 64 dosya otomatik tarama (`2026-12-16`) | **0 çakışma işareti, 0 gizli anahtar kalıbı, 0 sabit LAN IP, `git diff --check` temiz** | **BAŞARILI** |
 
 > **Yeni Kalıcı E2E Kapsamı (`tests/test_e2e_client.py`, 8 test):** Sağlık/Docs/OpenAPI (`tickets` & `announcements` dahil), 3 rol giriş + hatalı parola/geçersiz token, blok/daire/sakin/rol engelleri (`403`), 1.500 TL toplu aidat + çift dönem engeli + 500 TL kısmi ödeme + PNG dekont (`415`/`400` engelleri) + yönetici onayı + çift onay (`409`) + 1.000 TL manuel tam kapatma + `idempotency_key`, PDF indirme + yetkisiz `404` + JSON/HTML QR doğrulama/gizlilik + `regenerate`, gelir-gider/raporlar + denetçi salt-okunur (`403`), arıza talebi + denetçi talep `403` + duyurular, gerçek ağ kesintisi (`NETWORK_ERROR`).
 
@@ -65,16 +66,25 @@ Bu rapor, Geliştirici A (`feat/devA-backend`) ve Geliştirici B (`feat/devB-mob
 
 ---
 
-## 4. Fiziksel Android Telefon Manuel Kabul Listesi (Bölüm 13.1 — BEKLİYOR)
+## 4. Fiziksel Android Telefon Manuel Kabul Testleri (2026-12-15 / 2026-12-16)
 
-| ID | Fiziksel Android Kabul Testi | Durum |
-|---|---|---|
-| AND-01 | APK dosyasının fiziksel Android telefona kurulup açılması | **BEKLİYOR** |
-| AND-02 | Aynı Wi-Fi ağında APK içinden canlı merkezi API'ye (`http://<PC_IP>:8000/api/v1`) bağlanma | **BEKLİYOR** |
-| AND-03 | Üç rol (`ADMIN`, `RESIDENT`, `AUDITOR`) ile fiziksel cihazda giriş/çıkış ve oturum sıfırlanması | **BEKLİYOR** |
-| AND-04 | Yönetici oturumundan oluşturulan 1.500 TL aidatın diğer cihaz/sakin oturumunda yenilemeyle görünmesi | **BEKLİYOR** |
-| AND-05 | Sakin cihazında gerçek galeriden JPEG/PNG dekont seçme/yükleme ve büyük/uygunsuz dosya reddi | **BEKLİYOR** |
-| AND-06 | Onay sonrası oluşan QR kodlu PDF tahsilat makbuzunun Android cihazda indirilip açılması/paylaşılması | **BEKLİYOR** |
-| AND-07 | **Zorunlu P0 QR Testi:** PDF üzerindeki gerçek QR kodun başka ekran/çıktıdan Android yerleşik kamerasıyla okutularak tarayıcıda geçerli seri no görülmesi + uygulama içi kodla sorgulama | **BEKLİYOR** |
-| AND-08 | Yumuşak klavye açılması, uzun liste kaydırma, Android geri tuşu ve `docs/ekranlar/` ekran görüntüleri | **BEKLİYOR** |
-| AND-09 | Wi-Fi/ağ kesintisinde hata mesajı (`Doğrulanamadı — tekrar deneyin`) ve ağ geri gelince güncel veri | **BEKLİYOR** |
+İzole demo veritabanı (`runtime/android_test_20261215_172421/android_demo.db`) ve canlı yerel Wi-Fi FastAPI sunucusu üzerinden gerçek Android cihazda yapılan test sonuçları aşağıdadır:
+
+| ID | Fiziksel Android Kabul Testi | Gerçek Gözlem / Sonuç | Durum |
+|---|---|---|---|
+| AND-01 | APK dosyasının fiziksel Android telefona kurulup açılması | Yeni APK telefona başarıyla kuruldu ve açıldı | **BAŞARILI** |
+| AND-02 | Aynı Wi-Fi ağında gerçek FastAPI sunucusuna bağlantı | Canlı FastAPI sunucusuna başarıyla bağlanıldı *(Not: ilk turda adres yeniden açılışta sıfırlandı; kaynak kodda düzeltildi, yeni APK ile tekrar doğrulama bekliyor)* | **KISMEN (Yeni APK ile kalıcılık tekrar testi BEKLİYOR)** |
+| AND-03 | Üç rol (`ADMIN`, `RESIDENT`, `AUDITOR`) girişleri ve denetçi salt-okunur izolasyonu | Yönetici, site sakini ve denetçi girişleri çalıştı; denetçi finansal kayıtları gördü, kayıt ekleme butonu görünmedi | **BAŞARILI** |
+| AND-04 | Toplu aidat tahakkuku ve borç yansıması | 4 daireye Ocak 2027 için toplam **6.000 TL** (daire başı 1.500 TL) aidat oluşturuldu; site sakini hesabında **3.900 TL** kalan borç doğrulandı | **BAŞARILI** |
+| AND-05 | Kısmi ödeme, dekont yükleme/önizleme, onay/red ve kasa güncellemesi | Dekont yükleme ve önizleme çalıştı; **600 TL** ödeme onayı sonrası ilgili borç **1.500 TL → 900 TL** oldu, net kasa **6.950 TL → 7.550 TL** yükseldi; **500 TL** ödeme reddi bakiyeyi değiştirmedi | **BAŞARILI** |
+| AND-06 | QR kodlu PDF tahsilat makbuzu üretimi, indirme, paylaşma ve açma | PDF makbuz oluşturuldu, indirildi, paylaşıldı ve Android cihazda açıldı | **BAŞARILI** |
+| AND-07 | **Zorunlu P0 QR Testi:** Gerçek kamera/Google Lens ile QR okutma + uygulama içi doğrulama | **Google Lens** ile PDF üzerindeki gerçek QR kod okutularak merkezi sunucudan doğrulandı; uygulama içinde geçerli ve geçersiz makbuz doğrulaması doğrulandı | **BAŞARILI** |
+| AND-08 | Arıza talebi, duyuru ve mobil arayüz uyumluluğu | Asansör arızası talebi oluşturuldu, yönetici notu ve çözüm durumu sakine yansıdı; duyuru yayınlandı ve diğer rollerde görüntülendi *(Not: dar ekranda ana panel grafik tutar yazıları kesildi; kaynak kodda düzeltildi, yeni APK ile tekrar doğrulama bekliyor)* | **KISMEN (Yeni APK ile grafik tekrar testi BEKLİYOR)** |
+| AND-09 | Wi-Fi kesintisi hata yönetimi ve yeniden bağlanma | Wi-Fi kesildiğinde hata mesajı gösterildi; bağlantı geri geldiğinde veriler yeniden yüklendi | **BAŞARILI** |
+
+### 4.1. Yeni APK ile Fiziksel Cihazda Yeniden Doğrulanacak 2 Düzeltme (**BEKLİYOR**)
+
+| ID | Düzeltilen Kusur | Kaynak Kod & Otomatik Test Durumu | Yeni APK Fiziksel Cihaz Durumu |
+|---|---|---|---|
+| FIX-01 | API sunucu adresinin uygulama yeniden açılışında veya çıkışta sıfırlanması | `mobile/site_ui/{utils,app,screens/giris}.py` düzeltildi; `tests/test_mobile_client_settings.py` (6/6 PASSED) | **BEKLİYOR (Yeni APK gerekli)** |
+| FIX-02 | Dar ekranda ana panel grafik tutar etiketlerinin kesilmesi | `mobile/site_ui/components.py` (`hero_chart_card` dikey ay kartları) düzeltildi; `tests/test_mobile_client_settings.py` (1/1 PASSED) | **BEKLİYOR (Yeni APK gerekli)** |
