@@ -37,7 +37,7 @@ Konut sitelerinde aidat takibi, kısmi ödemeler, banka dekontlarının kontrol�
 | Yapay aylık CSV, veri temizleme, `GiderTahminModeli(w=3)` ve EDA Notebook | Geliştirici B | **Tamamlandı** |
 | Birleşik otomatik testler (`pytest` — 67/67: 60 mevcut + 7 yönetici analiz testi) ve GitHub Actions CI | Geliştirici A + B | **Tamamlandı** |
 | Android APK derlemeleri (`MobilSiteYonetim-v1.0.0-final-37b03c0.apk` + yeni `MobilSiteYonetim-v1.0.0-admin-analytics.apk`) | Geliştirici B + A | **Tamamlandı** |
-| Fiziksel Android telefon testleri (`Redmi 10A, Android 11` — temel sürüm `37b03c0` doğrulandı; yeni `admin-analytics` APK testi Büşra ile bekliyor) | Geliştirici A + B | **Kısmen Tamamlandı / Yeni APK Testi Bekliyor** |
+| Fiziksel Android telefon testleri (`Redmi 10A, Android 11` — temel sürüm `37b03c0` tam doğrulandı; yeni `admin-analytics` APK temel kabul testleri Büşra ile doğrulandı, QR/PDF paylaşım ve yan akışlar yeni APK'da tekrar edilmedi) | Geliştirici A + B | **Kabul Testi Tamamlandı (Kısmi Tekrar / PR #4 Birleştirme Bekliyor)** |
 
 > **Kapsam Dışı:** Gerçek banka/sanal POS entegrasyonu, gerçek para transferi, yasal e-fatura düzenleme, otomatik hukuki gecikme faizi ve uygulama içi özel kamera QR tarayıcısı (yerleşik telefon kamerası kullanılır) MVP kapsamı dışındadır.
 
@@ -249,8 +249,8 @@ Tüm 30+ API uç noktası için bkz. [`docs/API_SOZLESMESI.md`](docs/API_SOZLESM
 
 - **Tasarım:** Mat kömür-siyah zemin (`#1B1F22`), dumanlı gri cam kartlar (`#3B4248`), derin siyah yüzen alt navigasyon (`#131618`) ve buz-turkuaz (`#BDDCE0`) imza vurguları.
 - **10 Ekran:** `Giriş`, `Özet`, `Daireler`, `Aidatlar`, `Ödemeler` (dekont seçimi, onay/red, manuel giriş, QR PDF aç/paylaş; yalnızca `ADMIN` rolü için ek **Blok Analizi & Borç** sekmesi), `QR Doğrulama` (`VALID`/`INVALID`/`NETWORK_ERROR`), `Finans`, `Talepler`, `Duyurular`, `Profil`.
-- **Yönetici Blok Analizi & Borç Takibi (`src/api_analiz.py` + `GET /api/v1/admin/analytics/dues`):** Yalnızca `ADMIN` rolüne açık (sunucu tarafında `require_roles("ADMIN")` zorunlu); blok bazlı tahakkuk/tahsilat/kalan borç grafikleri, tam/kısmi/hiç ödemeyen/vadesi geçmiş daire dağılımı, grafiğe dokunarak blok filtreleme (diğer blok grafikleri korunur), sakin adı/daire no Türkçe araması, bağımsız kısmi ödeme + vadesi geçmiş gösterimi ve sayfalama sunar. Veritabanı şeması değiştirilmez; ortak giderler bloklara dağıtılmaz (`block_expense_supported=false`).
-- **Tarayıcı QA:** `360×800`, `390×844` ve `430×932` genişliklerde 3 rol için taşmasız ve kırpılmasız doğrulandı.
+- **Yönetici Blok Analizi & Borç Takibi (`src/api_analiz.py` + `GET /api/v1/admin/analytics/dues`):** Yalnızca `ADMIN` rolüne açık (sunucu tarafında `require_roles("ADMIN")` zorunlu: tokensız `401`, `RESIDENT`/`AUDITOR` `403`, `ADMIN` `200`). Blok bazlı tahakkuk/tahsilat/kalan borç grafikleri, tam/kısmi/hiç ödemeyen/vadesi geçmiş daire dağılımı, grafiğe dokunarak blok filtreleme (diğer blok grafikleri korunur), sakin adı/daire no Türkçe araması (`max_length=120`, 121 karakterde `422`), bağımsız kısmi ödeme + vadesi geçmiş gösterimi, çoklu sakin/ödemede çift sayım koruması ve `limit`/`offset` sayfalama sunar. Mevcut `İşlemler & Makbuz` sekmesi varsayılan açık kalır, veritabanı şeması değiştirilmez ve ortak giderler bloklara dağıtılmaz (`block_expense_supported=false`).
+- **Tarayıcı QA & Fiziksel Kabul:** `360×800`, `390×844` ve `430×932` genişliklerde 3 rol için taşmasız ve kırpılmasız doğrulandı; ayrıca Redmi 10A (Android 11) üzerinde temel blok analizi, dönem/blok/durum/arama filtreleri, onay + manuel tahsilat sonrası anlık güncelleme ve rol izolasyonu doğrulandı.
 
 ---
 
@@ -277,8 +277,8 @@ APK derlemesi yalnızca `mobile/` kaynakları kullanılarak (sunucu ve pandas/ma
   - **Paket Kimliği / Sürüm:** `edu.mbu1.siteyonetim.mobil_site_yonetim_sistemi` / `1.0.0` (`versionCode: 1`, `minSdkVersion: 24`, `targetSdkVersion: 36`)
   - **İzinler:** `android.permission.INTERNET` (+ Android/Flutter sistem ağ/alıcı izinleri; kamera/konum/depolama izni yok)
   - **SHA-256:** `F6E7BC953A46084ED0BB318E7C44E41196BE3B3177F8AB86035B8452BC6D91D2`
-  - **İmza Doğrulaması (`apksigner 36.0.0`):** `Verifies` (APK Signature Scheme v2, Debug Sertifika SHA-256: `9ff4c8ebdac5d8b308c5fa402746f1a2e31250cd69d67bb984ccb3bed062fac5`)
-  - **Fiziksel Cihaz Doğrulaması:** Önceki `37b03c0` sürümü **Redmi 10A (Android 11)** üzerinde doğrulandı; yeni `MobilSiteYonetim-v1.0.0-admin-analytics.apk` fiziksel cihaz testi Büşra ile gerçekleştirilecektir (ayrıntılar: [`docs/TEST_RAPORU.md`](docs/TEST_RAPORU.md)).
+  - **İmza Doğrulaması (`apksigner 36.0.0`):** `Verifies` (APK Signature Scheme v2, Debug Sertifika SHA-256: `9ff4c8ebdac5d8b308c5fa402746f1a2e31250cd69d67bb984ccb3bed062fac5` — Geliştirici A tarafından önceki çalışan `37b03c0` APK ile birebir aynı v2 sertifika parmak izi, boyut ve SHA-256 bağımsız olarak doğrulandı; Windows Defender taramasında tehdit bulunmadı)
+  - **Fiziksel Cihaz Doğrulaması ve Sınırlamalar:** Önceki `37b03c0` sürümü **Redmi 10A (Android 11)** üzerinde doğrulandı. Yeni `MobilSiteYonetim-v1.0.0-admin-analytics.apk` üzerinde Büşra tarafından Redmi 10A'da kurulum, giriş, `Blok Analizi & Borç`, filtreler, ödeme onayı + manuel tahsilat, rol izolasyonu ve bağlantı kesintisi kabul testleri tamamlandı; ancak fiziksel QR okutma, Android PDF paylaşımı, yeni ödeme reddi/dekont/talep/duyuru senaryoları yeni APK üzerinde tekrar edilmedi. Ayrıca APK derleme zamanı (`2026-12-17 20:22:55`) commit `ed05d2d` saatinden (`20:39:22`) ~16 dakika önce olduğundan derleme-içi commit SHA damgası bulunmamakta ve Büşra'nın makinesinde `apksigner` kurulu olmadığından yerel kriptografik imza doğrulaması tekrar edilmemiştir (ayrıntılar: [`docs/TEST_RAPORU.md`](docs/TEST_RAPORU.md)). PR #4 (`feat/admin-analytics` → `dev`) henüz birleştirilmemiştir.
 
 ---
 
@@ -288,14 +288,14 @@ APK derlemesi yalnızca `mobile/` kaynakları kullanılarak (sunucu ve pandas/ma
 .\.venv\Scripts\python.exe -m pytest -v
 ```
 
-[`.github/workflows/tests.yml`](.github/workflows/tests.yml) iş akışı Ubuntu üzerinde Python 3.12, Türkçe DejaVu fontu ve `requirements.txt` bağımlılıklarını kurarak tüm backend, iletişim, veri analizi, model ve entegrasyon testlerini otomatik yürütür. Güncel birleşik test sayıları ve CI bağlantısı için bkz. [`docs/TEST_RAPORU.md`](docs/TEST_RAPORU.md).
+[`.github/workflows/tests.yml`](.github/workflows/tests.yml) iş akışı Ubuntu üzerinde Python 3.12, Türkçe DejaVu fontu ve `requirements.txt` bağımlılıklarını kurarak tüm backend, iletişim, veri analizi, model ve entegrasyon testlerini otomatik yürütür. Güncel `feat/admin-analytics` (`ed05d2d`) dalında izole yerel doğrulama **67 passed, 0 failed, 0 skipped** (`124.17 s`) ve GitHub Actions CI Run `#50117392121` **`success`** olarak doğrulanmıştır (ayrıntılar: [`docs/TEST_RAPORU.md`](docs/TEST_RAPORU.md)).
 
 ---
 
 ## 14. Geliştirici Katkıları ve Geliştirme Günlüğü
 
-- **Geliştirici A — Büşra (`BSakarya001`, `feat/devA-backend`):** Merkezi FastAPI backend, 12 tabloluk SQLite şeması, idempotent demo seed, SQLite Online Backup/Restore, Argon2 + HS256 JWT + rol/daire yetkilendirmesi, aidat/ödeme/finans iş kuralları, Türkçe ReportLab QR kodlu PDF makbuz + merkezi doğrulama, 24 backend/güvenlik/QR testi, GitHub Actions CI ve backend/API/DB dokümantasyonu.
-- **Geliştirici B — Solin (`solinss`, `feat/devB-mobile`):** Flet 1.1.4 mobil istemci (`main.py`, `mobile/`), 10 rol bazlı ekran ve koyu UI tasarım sistemi, `SiteApiClient`, arıza/duyuru iletişim API'si (`src/api_iletisim.py`), `data/ornek.csv`, `src/veri.py`, `src/model.py`, `notebooks/kesif.ipynb`, 21 veri/model/iletişim testi, 360/390/430 px tarayıcı QA ve Android APK derlemesi.
+- **Geliştirici A — Büşra (`BSakarya001`, `feat/devA-backend`):** Merkezi FastAPI backend, 12 tabloluk SQLite şeması, idempotent demo seed, SQLite Online Backup/Restore, Argon2 + HS256 JWT + rol/daire yetkilendirmesi, aidat/ödeme/finans iş kuralları, Türkçe ReportLab QR kodlu PDF makbuz + merkezi doğrulama, 24 backend/güvenlik/QR testi, GitHub Actions CI, backend/API/DB dokümantasyonu ve `feat/admin-analytics` için bağımsız izole kabul/regresyon/APK bütünlük/Redmi 10A doğrulaması.
+- **Geliştirici B — Solin (`solinss`, `feat/devB-mobile` & `feat/admin-analytics`):** Flet 1.1.4 mobil istemci (`main.py`, `mobile/`), 10 rol bazlı ekran ve koyu UI tasarım sistemi, `SiteApiClient`, arıza/duyuru iletişim API'si (`src/api_iletisim.py`), yöneticiye özel blok bazlı aidat/borç analiz modülü (`src/api_analiz.py` + `odemeler.py` + 7 test), `data/ornek.csv`, `src/veri.py`, `src/model.py`, `notebooks/kesif.ipynb`, 21 veri/model/iletişim testi, 360/390/430 px tarayıcı QA ve Android APK derlemeleri.
 - **Geliştirme Günlüğü:** Gerçek tarihli ortak kayıtlar için bkz. [`docs/GELISTIRME_GUNLUGU.md`](docs/GELISTIRME_GUNLUGU.md).
 
 ---
