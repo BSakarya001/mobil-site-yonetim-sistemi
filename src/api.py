@@ -629,6 +629,13 @@ def create_app() -> FastAPI:
 
     application.include_router(api_iletisim.router, prefix=API_PREFIX)
 
+    # ------------------------------------------------------------------
+    # Yöneticiye Özel Blok Aidat Analizi ve Borç Takibi Router'ı
+    # ------------------------------------------------------------------
+    from src import api_analiz
+
+    application.include_router(api_analiz.router, prefix=API_PREFIX)
+
     return application
 
 

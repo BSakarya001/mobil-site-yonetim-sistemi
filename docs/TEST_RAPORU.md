@@ -90,3 +90,86 @@ Bu rapor, Geliştirici A (`feat/devA-backend`) ve Geliştirici B (`feat/devB-mob
 | FIX-01 | API sunucu adresi kalıcılığı (kapat-aç + çıkış + bağlantı testi) | Adres kaydedildi; uygulama tamamen kapatılıp yeniden açıldığında ve yönetici hesabından çıkış yapıldığında adres korundu; bağlantı testi başarılı | **BAŞARILI** |
 | FIX-02 | Ana panel finansal grafik tutar etiketleri | Yönetici ana panelinde Kasım ve Aralık grafikleri alt alta görüntülendi; gelir, gider ve net tutar etiketleri kesilmeden okundu | **BAŞARILI** |
 | MET-01 | Yönetici ana paneli canlı finans metrikleri | Net kasa: **7.550 TL**, Kalan toplam borç: **17.400 TL**, Toplam gider: **3.050 TL**, Tahsilat oranı: **%3,33**, Bekleyen ödeme onayı: **0**; önceki duyurular ve test kayıtları korundu | **BAŞARILI** |
+
+---
+
+## 5. Yönetici Blok Aidat Analizi ve Ayrıntılı Borç Takibi Doğrulaması (`feat/admin-analytics` — 2026-12-17)
+
+`main` (`5332356`) tabanından oluşturulan izole çalışma klasörü (`C:\Users\Solin\Desktop\MobilSiteYonetimAnaliz`) ve `feat/admin-analytics` dalında, veritabanı şemasına ve mevcut 60 teste dokunulmadan geliştirilen yeni özelliklerin doğrulama sonuçlarıdır.
+
+### 5.1. Otomatik Test Sonuçları (`pytest -q`)
+
+| Test Paketi | Kapsam | Gerçek Sonuç | Durum |
+|---|---|---|---|
+| Mevcut Birleşik Regresyon Paketi (hiç değiştirilmedi) | 24 Backend A + 21 Mobil/Veri B + 8 E2E + 7 Ayar/Grafik | **60 passed, 0 failed, 0 skipped** | **BAŞARILI** |
+| Yeni Yönetici Analiz Paketi (`tests/test_admin_analytics.py`) | Rol yetkisi (`401/403`), `/reports/summary` & `/dues` tutarlılığı, 3 blok karşılaştırması, bağımsız kısmi + vadesi geçmiş durumu, çoklu sakin/ödemede çift sayım yokluğu, Türkçe arama/sayfalama/boş dönem/geçersiz parametre, ağ hatasında DEMO'ya düşmeme ve ödeme ekranı hata/rol yalıtımı | **7 passed, 0 failed, 0 skipped** | **BAŞARILI** |
+| **Güncel Toplam Otomatik Paket** | `.\.venv\Scripts\python.exe -m pytest -q` (`2026-12-17`) | **67 passed, 0 failed, 0 skipped** (`51.64 s`, 1 adet `StarletteDeprecationWarning`) | **BAŞARILI** |
+
+### 5.2. Canlı Tarayıcı Mobil Arayüz QA Sonuçları (`127.0.0.1:8550` ↔ `127.0.0.1:8000`)
+
+| Kontrol | Kapsam / Viewport | Gerçek Gözlem | Durum |
+|---|---|---|---|
+| Varsayılan Yönetici Sekmesi | `390×844` | `Ödemeler` ekranında `İşlemler & Makbuz` sekmesi varsayılan açık; bildirimler, manuel tahsilat ve onaylı makbuzlar korundu | **BAŞARILI** |
+| Blok Grafiği & Etkileşimli Filtre | `390×844`, `430×932` | `A Blok` seçildiğinde ayrıntılı borç listesi 4 kayda filtrelendi; `A Blok` ve `B Blok` grafikleri görünür kaldı | **BAŞARILI** |
+| Arama ve Bağımsız Durum Çipleri | `390×844` | Türkçe `Ayşe` araması (2 kayıt), `Sadece Vadesi Geçmiş` (4 kayıt) ve `Hiç Ödemeyen` filtreleri tutarlı çalıştı | **BAŞARILI** |
+| Dar Ekran Düzeni (`360×800`) | `360×800` | İlk turda `"Site Geneli Aidat Özeti"` 3 sütunlu tutarlarda kırpılma (`...`) yakalandı; 2+1 geniş satır düzeniyle giderildi ve tekrar doğrulandı (`12.000,00 TL`, `500,00 TL`, `11.500,00 TL` kırpılmasız) | **BAŞARILI** |
+| Sakin & Denetçi Rol İzolasyonu | `390×844` | Site sakini ve denetçi ekranlarında `Blok Analizi & Borç` sekmesinin görünmediği ve mevcut işlevlerin korunduğu doğrulandı | **BAŞARILI** |
+
+### 5.3. Yeni Android APK Teknik Doğrulaması (`feat/admin-analytics` — 2026-12-17)
+
+| Alan | Gerçek Değer | Doğrulama Durumu |
+|---|---|---|
+| **Dosya Adı / Konumu** | `MobilSiteYonetim-v1.0.0-admin-analytics.apk` *(Masaüstü, Git dışında; önceki 3 APK korundu)* | **DOĞRULANDI** |
+| **Kaynak Dal** | `feat/admin-analytics` (`main` @ `5332356` tabanı; temiz ASCII staging: `C:\Users\Solin\mobil_site_apk_admin_analytics`) | **DOĞRULANDI** |
+| **Derleme Tarihi** | `2026-12-17 20:22:55` (yerel saat) | **DOĞRULANDI** |
+| **Dosya Boyutu** | `146.506.134 bayt` (`~139,72 MB`) | **DOĞRULANDI** |
+| **SHA-256** | `F6E7BC953A46084ED0BB318E7C44E41196BE3B3177F8AB86035B8452BC6D91D2` | **DOĞRULANDI** |
+| **İmza Doğrulaması (`apksigner 36.0.0`)** | `Verifies` — APK Signature Scheme v2 (`true`), 1 imzalayıcı (`CN=Android Debug`, RSA 2048-bit, Sertifika SHA-256: `9ff4c8ebdac5d8b308c5fa402746f1a2e31250cd69d67bb984ccb3bed062fac5`) | **BAŞARILI** |
+| **Paket / Sürüm / SDK (`aapt2 36.0.0`)** | `edu.mbu1.siteyonetim.mobil_site_yonetim_sistemi` / `1.0.0` (`versionCode: 1`), `minSdkVersion: 24` (Android 7.0+), `targetSdkVersion: 36` | **DOĞRULANDI** |
+| **İzinler (`aapt2 dump permissions`)** | `android.permission.INTERNET` (+ Android/Flutter `ACCESS_NETWORK_STATE`, `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`; kamera/konum/depolama izni yok) | **DOĞRULANDI** |
+| **Fiziksel Android Cihaz Testi (Yeni Analiz Ekranı)** | Redmi 10A üzerinde Büşra ile kurulum ve yeni `Blok Analizi & Borç` temel kabul doğrulaması tamamlandı *(ayrıntılar ve tekrarlanmayan maddeler: Bölüm 5.4)* | **TEMEL KABUL TAMAMLANDI** |
+
+### 5.4. Geliştirici A (Büşra) Bağımsız İzole Kabul, Teknik Regresyon ve Redmi 10A Doğrulaması (2026-12-17)
+
+`feat/admin-analytics` (`ed05d2d4e223b43047bbd300ffb54cb05f05122e`) dalı ve açık durumdaki PR #4 (`feat/admin-analytics` → `dev`, henüz birleştirilmedi) için orijinal `MobilSiteYonetimProjesi` klasörüne, orijinal veritabanına ve önceki çalışan APK'ya dokunulmadan ayrı izole kabul ortamında (`C:\Users\Lenovo\Desktop\MobilSiteYonetimKabul_ed05d2d`) gerçekleştirilen bağımsız doğrulama sonuçlarıdır.
+
+#### A. İzole Ortam, Otomatik Test, CI ve Korunma Doğrulamaları
+
+| Kontrol | Gerçek Sonuç | Durum |
+|---|---|---|
+| **İzole Otomatik Test (`python -m pytest -q`)** | **67 passed, 0 failed, 0 skipped** (`124.17 s`, 1 adet bilinen `StarletteDeprecationWarning`) | **BAŞARILI** |
+| **GitHub Actions CI (`feat/admin-analytics`)** | Run `#50117392121` (`ed05d2d4e223b43047bbd300ffb54cb05f05122e`) — `completed` / **`success`** | **BAŞARILI** |
+| **Orijinal Proje & Veritabanı Korunması** | `MobilSiteYonetimProjesi` (`integration/merge-a-b` @ `93fb7835...`, `git status: CLEAN`); orijinal `android_demo.db` SHA-256 = `66CCC8CF5DB2BE72BC4648EE82D41420C03A8F672D06555E654E0D2F67F0749C` (`DEĞİŞMEDİ`); önceki `MobilSiteYonetim-v1.0.0-final-37b03c0.apk` (`146.485.422 bayt`) korundu | **DOĞRULANDI** |
+| **SQLite Online Backup İzole Kopya** | `runtime/kabul_test/android_demo_kabul.db` (`PRAGMA integrity_check: ok`, 12 tablo birebir eşit) + `private_files` (`4` dosya, SHA-256 birebir eşit) | **DOĞRULANDI** |
+| **Analiz API RBAC (`GET /api/v1/admin/analytics/dues`)** | Tokensız: **`HTTP 401`** · `RESIDENT`: **`HTTP 403`** · `AUDITOR`: **`HTTP 403`** · `ADMIN`: **`HTTP 200`** | **BAŞARILI** |
+| **Ek Edge-Case Doğrulamaları** | `search` sınırı: `120` Türkçe karakter → **`HTTP 200`**, `121` karakter → **`HTTP 422`**; geçici `TemporaryDirectory` DB'de `110` karakter Türkçe sakin adı: `matched_records=2`, `first_name_preserved=True` | **BAŞARILI** |
+| **Canlı PDF & QR Regresyonu (Son Makbuz)** | `GET /api/v1/receipts/{id}/pdf` → **`HTTP 200`** (`%PDF-`, `79.779 bayt`); `GET /api/v1/receipts/verify/{token}` → **`HTTP 200`** (`status=VALID`, `receipt_no_match=True`); `GET /verify/receipts/{token}` → **`HTTP 200`** (`has_receipt_no=True`) | **BAŞARILI** |
+| **Bağımsız APK Bütünlük & Sertifika Uyumu** | `MobilSiteYonetim-v1.0.0-admin-analytics.apk`: `146.506.134 bayt`, SHA-256 `F6E7BC953A46084ED0BB318E7C44E41196BE3B3177F8AB86035B8452BC6D91D2`, Windows Defender temiz; APK v2 sertifika SHA-256 (`9ff4c8eb...`) önceki çalışan `37b03c0` APK ile birebir eşleşti | **DOĞRULANDI** |
+
+#### B. Fiziksel Redmi 10A Kabul Testleri (Büşra — Yeni `admin-analytics` APK, 2026-12-17)
+
+- Kurulum, açılış, gerçek API bağlantısı (`http://192.168.25.187:8000/api/v1`) ve sunucu adresi kaydetme başarılı.
+- Yönetici (`ADMIN`), site sakini (`RESIDENT`) ve denetçi (`AUDITOR`) girişleri başarılı.
+- Yönetici `Ödemeler` ekranında varsayılan `İşlemler & Makbuz` sekmesi doğru açıldı; `Blok Analizi & Borç` sekmesi sorunsuz çalıştı.
+- İlk analiz özetleri doğrulandı: `18.000 TL` tahakkuk, `1.200 TL` tahsilat, `16.800 TL` kalan borç, `%6,67` tahsilat oranı.
+- A ve B blok filtreleri ayrı ayrı `6` kayıt gösterdi; diğer blok grafikleri görünür kaldı.
+- Ocak 2027 dönem filtresi (`6.000 TL` tahakkuk, `600 TL` tahsilat, `5.400 TL` borç, `%10`), Türkçe `Ayşe` araması (`3` kayıt), daire no `2` araması (`6` kayıt), kısmi (`2`), hiç ödemeyen (`10`), vadesi geçmiş (`4`), tam ödeyen (boş liste), birleşik filtre/boş sonuç ve sakin atanmamış daire gösterimi doğrulandı.
+- Bekleyen `600 TL` ödeme onaylandı (`1.800 TL` tahsilat, `16.200 TL` kalan borç, `%10`); A Blok Daire 1 Ocak 2027 borcuna `300 TL` manuel tahsilat yapılarak dönem tamamen ödendi ve `Tam Ödeyen` filtresinde göründü.
+- Site sakini ekranı (`2.100 TL` ödenen, `2.400 TL` kalan borç, `0` bekleyen), denetçi finans ekranı (`12.100 TL` gelir, `3.050 TL` gider, `9.050 TL` net kasa, `%11,67` tahsilat), sakin ve denetçide yönetici analiz sekmesinin gizli kalması, denetçinin salt okunur erişimi ve ağ bağlantısı kesintisi yönetimi doğrulandı.
+
+#### C. Fiziksel Test Sonrası Finansal Çapraz Doğrulama (API ↔ İzole SQLite)
+
+| Gösterge | Canlı API Yanıtı | İzole SQLite (`android_demo_kabul.db`) | Sonuç |
+|---|---|---|---|
+| **Toplam Tahakkuk / Tahsilat / Kalan Borç** | `18.000,00 TL` / `2.100,00 TL` / `15.900,00 TL` | `18.000,00 TL` / `2.100,00 TL` / `15.900,00 TL` | **EŞLEŞTİ** |
+| **Tahsilat Oranı** | **`%11,67`** (`"11.67"`) | **`%11,67`** | **EŞLEŞTİ** |
+| **Gelir / Gider / Net Kasa** | `12.100,00 TL` / `3.050,00 TL` / **`9.050,00 TL`** | `12.100,00 TL` / `3.050,00 TL` / **`9.050,00 TL`** | **EŞLEŞTİ** |
+| **Blok Dağılımı** | A Blok: `2.100 TL` (`%23,33`, kalan `6.900 TL`) · B Blok: `0 TL` (`%0,00`, kalan `9.000 TL`) | Birebir aynı (`4` ödeme, `4` makbuz, `3 APPROVED`, `1 REJECTED`, `0 PENDING`) | **EŞLEŞTİ** |
+
+#### D. Yeni APK Üzerinde Tekrarlanmayan Fiziksel Testler ve Korunan Sınırlamalar
+
+- **Yeni `admin-analytics` APK Üzerinde Fiziksel Olarak Tekrar Edilmeyenler (Başarılı İşaretlenmedi):** Fiziksel telefon kamerası / Google Lens ile QR okutma, Android PDF makbuz açma/paylaşma, yeni ödeme reddi, yeni dekont yükleme, yeni arıza talebi oluşturma/çözme ve yeni duyuru yayınlama. *(Bu akışlar 67 otomatik testte ve önceki `37b03c0` APK üzerinde doğrulanmıştır; sunucu tarafı PDF/QR uç noktaları yeni ortamda ayrıca HTTP 200 ile doğrulandı.)*
+- **Korunan Doğrulama Sınırlamaları:**
+  1. Yeni APK derleme zamanı (`2026-12-17 20:22:55`), commit `ed05d2d4e223...` saatinden (`20:39:22`) ~16 dakika öncedir ve APK içine gömülü commit SHA damgası bulunmadığından tam commit-APK eşleşmesi derleme-içi kanıtla değil, Solin'in raporu ve Redmi 10A'da yeni analiz modülünün canlı çalışmasıyla desteklenmektedir.
+  2. Büşra'nın bilgisayarında `apksigner` / `aapt2` kurulu olmadığından `apksigner verify` yerel olarak tekrar edilmemiştir (dosya SHA-256, boyut, paket kimliği ve v2 sertifika parmak izi doğrulandı; Redmi 10A Android Paket Yükleyici kurulumu başarıyla geçildi).
+- **Birleştirme Durumu:** PR #4 (`feat/admin-analytics` → `dev`) henüz birleştirilmemiştir; ekip onayı beklenmektedir.
