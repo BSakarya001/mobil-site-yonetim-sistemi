@@ -32,11 +32,12 @@ Konut sitelerinde aidat takibi, kısmi ödemeler, banka dekontlarının kontrol�
 | Gelir-gider defteri, kasa bakiyesi, tahsilat oranı, aylık karşılaştırma | Geliştirici A | **Tamamlandı** |
 | ReportLab Türkçe QR kodlu PDF makbuz ve merkezi doğrulama (JSON + HTML) | Geliştirici A | **Tamamlandı** |
 | Arıza/talep ve duyuru API (`src/api_iletisim.py`) + otomatik router bağlantısı | Geliştirici B | **Tamamlandı** |
+| Yöneticiye özel blok bazlı aidat analizi ve ayrıntılı borç takibi (`src/api_analiz.py` + `odemeler.py`) | Geliştirici B | **Tamamlandı** (`feat/admin-analytics`) |
 | Flet 1.1.4 mobil istemci (`main.py`, `mobile/`), 10 rol bazlı ekran, 2026 koyu tema | Geliştirici B | **Tamamlandı** |
 | Yapay aylık CSV, veri temizleme, `GiderTahminModeli(w=3)` ve EDA Notebook | Geliştirici B | **Tamamlandı** |
-| Birleşik otomatik testler (`pytest` — 60/60) ve GitHub Actions CI | Geliştirici A + B | **Tamamlandı** |
-| Nihai Android APK derlemesi (`MobilSiteYonetim-v1.0.0-final-37b03c0.apk`, SHA-256 & Defender doğrulandı) | Geliştirici B + A | **Tamamlandı** |
-| Fiziksel Android telefon testleri (`Redmi 10A, Android 11` — Google Lens QR, FIX-01 & FIX-02 dahil) | Geliştirici A + B | **Tamamlandı** |
+| Birleşik otomatik testler (`pytest` — 67/67: 60 mevcut + 7 yönetici analiz testi) ve GitHub Actions CI | Geliştirici A + B | **Tamamlandı** |
+| Android APK derlemeleri (`MobilSiteYonetim-v1.0.0-final-37b03c0.apk` + yeni `MobilSiteYonetim-v1.0.0-admin-analytics.apk`) | Geliştirici B + A | **Tamamlandı** |
+| Fiziksel Android telefon testleri (`Redmi 10A, Android 11` — temel sürüm `37b03c0` doğrulandı; yeni `admin-analytics` APK testi Büşra ile bekliyor) | Geliştirici A + B | **Kısmen Tamamlandı / Yeni APK Testi Bekliyor** |
 
 > **Kapsam Dışı:** Gerçek banka/sanal POS entegrasyonu, gerçek para transferi, yasal e-fatura düzenleme, otomatik hukuki gecikme faizi ve uygulama içi özel kamera QR tarayıcısı (yerleşik telefon kamerası kullanılır) MVP kapsamı dışındadır.
 
@@ -247,8 +248,9 @@ Tüm 30+ API uç noktası için bkz. [`docs/API_SOZLESMESI.md`](docs/API_SOZLESM
 ## 10. Flet Mobil Uygulama Ekranları ve Tasarım Dili (Geliştirici B)
 
 - **Tasarım:** Mat kömür-siyah zemin (`#1B1F22`), dumanlı gri cam kartlar (`#3B4248`), derin siyah yüzen alt navigasyon (`#131618`) ve buz-turkuaz (`#BDDCE0`) imza vurguları.
-- **10 Ekran:** `Giriş`, `Özet`, `Daireler`, `Aidatlar`, `Ödemeler` (dekont seçimi, onay/red, manuel giriş, QR PDF aç/paylaş), `QR Doğrulama` (`VALID`/`INVALID`/`NETWORK_ERROR`), `Finans`, `Talepler`, `Duyurular`, `Profil`.
-- **Tarayıcı QA:** `360×800`, `390×844` ve `430×932` genişliklerde 3 rol için taşmasız doğrulandı.
+- **10 Ekran:** `Giriş`, `Özet`, `Daireler`, `Aidatlar`, `Ödemeler` (dekont seçimi, onay/red, manuel giriş, QR PDF aç/paylaş; yalnızca `ADMIN` rolü için ek **Blok Analizi & Borç** sekmesi), `QR Doğrulama` (`VALID`/`INVALID`/`NETWORK_ERROR`), `Finans`, `Talepler`, `Duyurular`, `Profil`.
+- **Yönetici Blok Analizi & Borç Takibi (`src/api_analiz.py` + `GET /api/v1/admin/analytics/dues`):** Yalnızca `ADMIN` rolüne açık (sunucu tarafında `require_roles("ADMIN")` zorunlu); blok bazlı tahakkuk/tahsilat/kalan borç grafikleri, tam/kısmi/hiç ödemeyen/vadesi geçmiş daire dağılımı, grafiğe dokunarak blok filtreleme (diğer blok grafikleri korunur), sakin adı/daire no Türkçe araması, bağımsız kısmi ödeme + vadesi geçmiş gösterimi ve sayfalama sunar. Veritabanı şeması değiştirilmez; ortak giderler bloklara dağıtılmaz (`block_expense_supported=false`).
+- **Tarayıcı QA:** `360×800`, `390×844` ve `430×932` genişliklerde 3 rol için taşmasız ve kırpılmasız doğrulandı.
 
 ---
 
@@ -268,11 +270,15 @@ Tüm 30+ API uç noktası için bkz. [`docs/API_SOZLESMESI.md`](docs/API_SOZLESM
 
 APK derlemesi yalnızca `mobile/` kaynakları kullanılarak (sunucu ve pandas/matplotlib paketleri hariç) saf ASCII bir staging dizininde `flet build apk` ile gerçekleştirilir; `.apk` dosyaları `.gitignore` ile Git dışında tutulur.
 
-- **Nihai Dosya:** `MobilSiteYonetim-v1.0.0-final-37b03c0.apk` (`146.485.422 bayt`, Git dışında)
-- **Kaynak Dal / Commit:** `integration/merge-a-b` @ `37b03c032957888e57c8eedec0d0c87b8b95e861`
-- **Paket Kimliği / Sürüm:** `edu.mbu1.siteyonetim.mobil_site_yonetim_sistemi` / `1.0.0` (yalnız `android.permission.INTERNET`)
-- **SHA-256:** `4574E6D65371D2AA9E1476DDE811C6343FF24482E3E7A8292B9B8A610540C165` *(bilgisayarda doğrulandı, Microsoft Defender temiz)*
-- **Fiziksel Cihaz Doğrulaması:** **Redmi 10A (Android 11)** üzerinde kurulum, gerçek FastAPI bağlantısı, kalıcı API adresi (`FIX-01`), küçük ekran dikey grafik etiketleri (`FIX-02`) ve Google Lens ile merkezi QR doğrulaması başarıyla tamamlandı (ayrıntılar: [`docs/TEST_RAPORU.md`](docs/TEST_RAPORU.md)).
+- **Nihai Önceki Sürüm Dosyası (`main`):** `MobilSiteYonetim-v1.0.0-final-37b03c0.apk` (`146.485.422 bayt`, Git dışında)
+  - **Kaynak Dal / Commit:** `integration/merge-a-b` @ `37b03c032957888e57c8eedec0d0c87b8b95e861`
+  - **SHA-256:** `4574E6D65371D2AA9E1476DDE811C6343FF24482E3E7A8292B9B8A610540C165` *(Redmi 10A Android 11 üzerinde doğrulandı)*
+- **Yeni Özellik Sürümü (`feat/admin-analytics` — 2026-12-17):** `MobilSiteYonetim-v1.0.0-admin-analytics.apk` (`146.506.134 bayt` / `~139,72 MB`, Git dışında)
+  - **Paket Kimliği / Sürüm:** `edu.mbu1.siteyonetim.mobil_site_yonetim_sistemi` / `1.0.0` (`versionCode: 1`, `minSdkVersion: 24`, `targetSdkVersion: 36`)
+  - **İzinler:** `android.permission.INTERNET` (+ Android/Flutter sistem ağ/alıcı izinleri; kamera/konum/depolama izni yok)
+  - **SHA-256:** `F6E7BC953A46084ED0BB318E7C44E41196BE3B3177F8AB86035B8452BC6D91D2`
+  - **İmza Doğrulaması (`apksigner 36.0.0`):** `Verifies` (APK Signature Scheme v2, Debug Sertifika SHA-256: `9ff4c8ebdac5d8b308c5fa402746f1a2e31250cd69d67bb984ccb3bed062fac5`)
+  - **Fiziksel Cihaz Doğrulaması:** Önceki `37b03c0` sürümü **Redmi 10A (Android 11)** üzerinde doğrulandı; yeni `MobilSiteYonetim-v1.0.0-admin-analytics.apk` fiziksel cihaz testi Büşra ile gerçekleştirilecektir (ayrıntılar: [`docs/TEST_RAPORU.md`](docs/TEST_RAPORU.md)).
 
 ---
 

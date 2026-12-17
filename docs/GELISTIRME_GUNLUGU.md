@@ -101,3 +101,17 @@ Bu günlük yalnızca gerçek geliştirme tarihlerinde gerçekleştirilen ve do�
   - **FIX-01 BAŞARILI:** API adresi uygulama kapatılıp yeniden açıldığında ve yönetici hesabından çıkış yapıldığında korundu; bağlantı testi başarılı oldu.
   - **FIX-02 BAŞARILI:** Yönetici ana panelinde Kasım ve Aralık finansal grafikleri alt alta görüntülendi; gelir, gider ve net tutar etiketleri kesilmeden okundu (Net kasa: `7.550 TL`, Kalan borç: `17.400 TL`, Toplam gider: `3.050 TL`, Tahsilat oranı: `%3,33`, Bekleyen onay: `0`; önceki duyuru ve kayıtlar korundu).
 - **Sonraki Adım:** Ekip onayıyla `integration/merge-a-b` → `dev` → `main` nihai teslim aktarımı.
+
+---
+
+## 2026-12-17 — Geliştirici B (Solin — `solinss`, `feat/admin-analytics`)
+
+- **Dal:** `feat/admin-analytics` (`main` @ `5332356` tabanından ayrı izole çalışma klasörü `C:\Users\Solin\Desktop\MobilSiteYonetimAnaliz` üzerinde oluşturuldu; `MobilSiteYonetimFinal` ve eski APK'lar korundu)
+- **Amaç:** Öğretmen geri bildirimi doğrultusunda yalnızca yönetici ödeme ekranına blok bazlı aidat grafikleri, ödeme durumu analizi ve kişi/daire bazlı ayrıntılı borç takibi eklemek; mevcut şema, API sözleşmeleri, sakin/denetçi ekranları ve 60 otomatik testi korumak.
+- **Yapılan İşler:**
+  1. **Salt Okunur İnceleme ve Kapsam Kararı:** Veritabanı şeması (`src/db.py`) incelendi; `financial_transactions` tablosunda `block_id` bulunmadığı raporlandı. Kullanıcı onayıyla Seçenek A seçilerek şema değiştirilmedi ve ortak giderler bloklara dağıtılmadı (`block_expense_supported=False`).
+  2. **Backend (`src/api_analiz.py`, `src/api.py`):** Yalnızca `ADMIN` rolüne açık `GET /api/v1/admin/analytics/dues` uç noktası eklendi. Ödemeler (`payments`) ve aktif sakinler (`apartment_residents`) ayrı alt sorgularla birleştirilerek çoklu sakin/ödemede çift sayım önlendi; vadesi geçmiş (`is_overdue`) ile ödeme seviyesi (`payment_tier`: `FULL`/`PARTIAL`/`NONE`) bağımsız hesaplandı; Türkçe arama, blok/dönem/durum filtreleri ve `limit`/`offset` sayfalama eklendi.
+  3. **Mobil Arayüz (`mobile/site_ui/api_client.py`, `mobile/site_ui/screens/odemeler.py`):** `SiteApiClient.get_admin_dues_analytics(...)` (ağ hatasında DEMO'ya düşmeden `ApiError` döner) ve yalnızca `ADMIN` rolü için 2 sekmeli yapı (`İşlemler & Makbuz` varsayılan açık, `Blok Analizi & Borç` ikinci sekme) eklendi. Analiz API hatası mevcut ödeme ekranından yalıtıldı; onay ve manuel tahsilat sonrası analiz otomatik yenilenir; blok grafiğine dokunulduğunda yalnızca borç listesi filtrelenir ve diğer blok grafikleri korunur.
+  4. **Test ve Görsel QA (`tests/test_admin_analytics.py`):** 7 yeni otomatik test eklendi; tam regresyon paketi **67 passed, 0 failed, 0 skipped** (`51.64 s`) sonucuyla geçti. Tarayıcı QA'da `360×800` genişlikte yakalanan `"Site Geneli Aidat Özeti"` tutar kırpılması 2+1 geniş satır düzeniyle giderilip `360/390/430 px` ile sakin/denetçi izolasyonu doğrulandı.
+  5. **Yeni Android APK Derlemesi ve Doğrulama:** Mevcut Flutter `3.47.9`, Android SDK (`build-tools 36.0.0`), JDK `17.0.13+11` ve `flet_cli 1.1.4` ile temiz ASCII dizininde (`C:\Users\Solin\mobil_site_apk_admin_analytics`) `MobilSiteYonetim-v1.0.0-admin-analytics.apk` (`146.506.134 bayt`, SHA-256: `F6E7BC953A46084ED0BB318E7C44E41196BE3B3177F8AB86035B8452BC6D91D2`) üretildi; `apksigner` (`Verifies`, v2) ve `aapt2` (`minSdkVersion: 24`, `targetSdkVersion: 36`) doğrulamaları tamamlandı ve masaüstüne kopyalandı.
+- **Sonraki Adım:** Büşra ile yeni APK üzerinde fiziksel Android cihaz doğrulaması ve ardından kontrollü GitHub birleştirmesi.

@@ -921,6 +921,186 @@ class SiteApiClient:
             }
         return self._request("GET", "/reports/my-summary")
 
+    def get_admin_dues_analytics(
+        self,
+        *,
+        period: str | None = None,
+        block_id: int | None = None,
+        payment_tier: str | None = None,
+        overdue_only: bool = False,
+        status: str | None = None,
+        search: str | None = None,
+        limit: int = 50,
+        offset: int = 0,
+    ) -> dict[str, Any]:
+        """Yöneticiye özel blok bazlı aidat analizi ve ayrıntılı borç takibi verisini getirir.
+
+        Canlı modda (`demo_mode=False`) bağlantı veya sunucu hatası oluşursa kesinlikle
+        otomatik olarak sahte DEMO verisine düşmez; `ApiError` fırlatır.
+        """
+        if self.demo_mode:
+            if self._demo.current_role != "ADMIN":
+                raise ApiError(403, "FORBIDDEN", "Bu işlem için yönetici yetkisi gereklidir.")
+
+            available_periods = sorted({str(d["period"]) for d in self._demo.dues}, reverse=True)
+            in_scope = [
+                d for d in self._demo.dues if (not period or str(d["period"]) == period)
+            ]
+            apt_by_id = {int(a["id"]): a for a in self._demo.apartments}
+
+            def _demo_residents(apt_id: int) -> list[str]:
+                rels = self._demo.relations.get(apt_id, [])
+                names: list[str] = []
+                for r in rels:
+                    if r.get("end_date") is None:
+                        nm = str(r.get("user_ad_soyad", "")).strip()
+                        if nm and nm not in names:
+                            names.append(nm)
+                return names
+
+            all_recs: list[dict[str, Any]] = []
+            for d in in_scope:
+                apt = apt_by_id.get(int(d["apartment_id"]), {})
+                b_id = int(apt.get("block_id", 1))
+                amt = int(d["amount_kurus"])
+                paid = int(d["paid_kurus"])
+                rem = amt - paid
+                tier = "FULL" if rem <= 0 else ("PARTIAL" if paid > 0 else "NONE")
+                is_ov = str(d.get("status", "")).upper() == "OVERDUE" and rem > 0
+                rlist = _demo_residents(int(d["apartment_id"]))
+                all_recs.append(
+                    {
+                        "due_id": int(d["id"]),
+                        "block_id": b_id,
+                        "block_name": str(d["block_name"]),
+                        "apartment_id": int(d["apartment_id"]),
+                        "apartment_number": str(d["apartment_number"]),
+                        "floor": int(apt.get("floor", 1)),
+                        "resident_names": ", ".join(rlist) if rlist else "Atanmamış",
+                        "resident_list": rlist,
+                        "period": str(d["period"]),
+                        "due_date": str(d["due_date"]),
+                        "amount_kurus": amt,
+                        "paid_kurus": paid,
+                        "remaining_kurus": rem,
+                        "status": str(d["status"]),
+                        "payment_tier": tier,
+                        "is_overdue": is_ov,
+                    }
+                )
+
+            blocks_out: list[dict[str, Any]] = []
+            for blk in self._demo.blocks:
+                b_id = int(blk["id"])
+                b_recs = [r for r in all_recs if r["block_id"] == b_id]
+                b_dues = sum(r["amount_kurus"] for r in b_recs)
+                b_paid = sum(r["paid_kurus"] for r in b_recs)
+                b_rem = b_dues - b_paid
+                rate_s = f"{(b_paid / b_dues * 100):.2f}" if b_dues > 0 else None
+                apt_groups: dict[int, list[dict[str, Any]]] = {}
+                for r in b_recs:
+                    apt_groups.setdefault(r["apartment_id"], []).append(r)
+                p_cnt = pt_cnt = u_cnt = ov_cnt = 0
+                for grp in apt_groups.values():
+                    g_amt = sum(x["amount_kurus"] for x in grp)
+                    g_paid = sum(x["paid_kurus"] for x in grp)
+                    if g_amt - g_paid <= 0:
+                        p_cnt += 1
+                    elif g_paid > 0:
+                        pt_cnt += 1
+                    else:
+                        u_cnt += 1
+                    if any(x["is_overdue"] for x in grp):
+                        ov_cnt += 1
+                blocks_out.append(
+                    {
+                        "block_id": b_id,
+                        "block_name": str(blk["name"]),
+                        "active": bool(blk.get("active", True)),
+                        "active_apartments_count": sum(
+                            1 for a in self._demo.apartments if int(a["block_id"]) == b_id and a.get("active", True)
+                        ),
+                        "billed_apartments_count": len(apt_groups),
+                        "total_dues_kurus": b_dues,
+                        "collected_kurus": b_paid,
+                        "remaining_kurus": b_rem,
+                        "collection_rate_percent": rate_s,
+                        "collection_rate_display": f"%{rate_s.replace('.', ',')}" if rate_s else "N/A",
+                        "paid_apartments_count": p_cnt,
+                        "partial_apartments_count": pt_cnt,
+                        "unpaid_apartments_count": u_cnt,
+                        "overdue_apartments_count": ov_cnt,
+                        "dues_record_count": len(b_recs),
+                    }
+                )
+
+            s_dues = sum(b["total_dues_kurus"] for b in blocks_out)
+            s_paid = sum(b["collected_kurus"] for b in blocks_out)
+            s_rate = f"{(s_paid / s_dues * 100):.2f}" if s_dues > 0 else None
+            filtered = list(all_recs)
+            if block_id is not None:
+                filtered = [r for r in filtered if r["block_id"] == int(block_id)]
+            if payment_tier:
+                filtered = [r for r in filtered if r["payment_tier"] == payment_tier.upper()]
+            if overdue_only:
+                filtered = [r for r in filtered if r["is_overdue"]]
+            if status:
+                st_u = status.upper()
+                if st_u == "PAID":
+                    filtered = [r for r in filtered if r["payment_tier"] == "FULL"]
+                elif st_u == "PARTIAL":
+                    filtered = [r for r in filtered if r["payment_tier"] == "PARTIAL"]
+                elif st_u == "UNPAID":
+                    filtered = [r for r in filtered if r["payment_tier"] == "NONE"]
+                elif st_u == "OVERDUE":
+                    filtered = [r for r in filtered if r["is_overdue"]]
+            if search and search.strip():
+                q = search.strip().lower()
+                filtered = [
+                    r
+                    for r in filtered
+                    if q in f"{r['resident_names']} {r['block_name']} {r['apartment_number']}".lower()
+                ]
+
+            return {
+                "period": period or None,
+                "selected_block_id": block_id,
+                "available_periods": available_periods,
+                "block_expense_supported": False,
+                "site_summary": {
+                    "total_dues_kurus": s_dues,
+                    "collected_dues_kurus": s_paid,
+                    "remaining_debt_kurus": s_dues - s_paid,
+                    "collection_rate_percent": s_rate,
+                    "collection_rate_display": f"%{s_rate.replace('.', ',')}" if s_rate else "N/A",
+                    "total_blocks_count": len(blocks_out),
+                    "billed_apartments_count": sum(b["billed_apartments_count"] for b in blocks_out),
+                    "paid_apartments_count": sum(b["paid_apartments_count"] for b in blocks_out),
+                    "partial_apartments_count": sum(b["partial_apartments_count"] for b in blocks_out),
+                    "unpaid_apartments_count": sum(b["unpaid_apartments_count"] for b in blocks_out),
+                    "overdue_apartments_count": sum(b["overdue_apartments_count"] for b in blocks_out),
+                    "dues_record_count": len(all_recs),
+                },
+                "blocks": blocks_out,
+                "records_total": len(filtered),
+                "limit": limit,
+                "offset": offset,
+                "records": filtered[offset : offset + limit],
+            }
+
+        params: dict[str, Any] = {
+            "period": period,
+            "block_id": block_id,
+            "payment_tier": payment_tier,
+            "status": status,
+            "search": search.strip() if search and search.strip() else None,
+            "limit": int(limit),
+            "offset": int(offset),
+        }
+        if overdue_only:
+            params["overdue_only"] = "true"
+        return self._request("GET", "/admin/analytics/dues", params=params)
+
     # ------------------------------------------------------------------
     # İletişim Modülü (Arıza / Talep ve Duyurular)
     # ------------------------------------------------------------------

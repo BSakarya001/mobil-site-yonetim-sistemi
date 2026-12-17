@@ -36,6 +36,17 @@ def build_odemeler_screen(app: Any, preselect_due_id: int | None = None) -> ft.C
         "payments": [],
         "selected_attachment": None,
         "manual_idempotency_key": f"manual-{uuid.uuid4().hex}",
+        # Yalnızca ADMIN rolü için analiz sekmesi durumu (varsayılan: mevcut işlemler sekmesi)
+        "admin_tab": "operations",  # "operations" | "analytics"
+        "analytics": None,
+        "analytics_error": None,
+        "analytics_loading": False,
+        "filter_period": None,  # None = Tüm dönemler
+        "filter_block_id": None,  # None = Tüm bloklar (grafikler her zaman tüm blokları gösterir)
+        "filter_payment_tier": None,  # None | "FULL" | "PARTIAL" | "NONE"
+        "filter_overdue_only": False,  # Bağımsız vadesi geçmiş filtresi
+        "filter_search": "",
+        "analytics_limit": 50,
     }
 
     attachment_label = ft.Text("Seçili dekont yok (isteğe bağlı, JPEG/PNG ≤ 5 MB)", size=12, color=theme.TEXT_MUTED)
@@ -191,6 +202,34 @@ def build_odemeler_screen(app: Any, preselect_due_id: int | None = None) -> ft.C
         )
         app.page.show_dialog(dlg)
 
+    def _load_analytics(*, reset_limit: bool = False, rerender: bool = True) -> None:
+        """Yalnızca yönetici analiz verisini yükler; olası hata mevcut ödeme işlemlerini etkilemez."""
+        if role != "ADMIN":
+            return
+        if reset_limit:
+            state["analytics_limit"] = 50
+        state["analytics_loading"] = True
+        state["analytics_error"] = None
+        try:
+            data = app.api.get_admin_dues_analytics(
+                period=state["filter_period"],
+                block_id=state["filter_block_id"],
+                payment_tier=state["filter_payment_tier"],
+                overdue_only=bool(state["filter_overdue_only"]),
+                search=state["filter_search"],
+                limit=int(state["analytics_limit"]),
+                offset=0,
+            )
+            state["analytics"] = data
+            state["analytics_error"] = None
+        except ApiError as exc:
+            state["analytics_error"] = exc.message
+        finally:
+            state["analytics_loading"] = False
+        if rerender:
+            _render()
+            app.page.update()
+
     def _load() -> None:
         body.controls = [ui.loading_view("Ödeme ve makbuz kayıtları yükleniyor...")]
         app.page.update()
@@ -199,6 +238,9 @@ def build_odemeler_screen(app: Any, preselect_due_id: int | None = None) -> ft.C
             if role in {"ADMIN", "RESIDENT"}:
                 state["dues"] = app.api.list_dues()
                 state["requests"] = app.api.list_payment_requests()
+            if role == "ADMIN":
+                # Analiz yüklemesi kendi hata yalıtımına sahiptir; hata verse bile mevcut ekran çalışır
+                _load_analytics(rerender=False)
             _render()
         except ApiError as exc:
             body.controls = [ui.error_view(exc.message, on_retry=_load)]
@@ -522,6 +564,887 @@ def build_odemeler_screen(app: Any, preselect_due_id: int | None = None) -> ft.C
             padding=14,
         )
 
+    def _build_admin_tab_switcher() -> ft.Control:
+        """Yönetici için mevcut işlemler ile blok analizi arasında zarif sekme geçişi."""
+        active_tab = state["admin_tab"]
+
+        def _tab_btn(tab_key: str, label: str, icon: ft.IconData) -> ft.Container:
+            selected = active_tab == tab_key
+            bg = theme.PRIMARY if (selected and tab_key == "operations") else (
+                theme.ICE_TURQUOISE if selected else "transparent"
+            )
+            fg = theme.NAVY_DEEP if selected else theme.TEXT_SECONDARY
+            return ft.Container(
+                expand=True,
+                height=40,
+                border_radius=ft.BorderRadius.all(13),
+                bgcolor=bg,
+                alignment=ft.Alignment.CENTER,
+                ink=True,
+                padding=ft.Padding.symmetric(horizontal=8),
+                on_click=lambda _e, k=tab_key: _switch_admin_tab(k),
+                content=ft.Row(
+                    spacing=5,
+                    alignment=ft.MainAxisAlignment.CENTER,
+                    vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                    controls=[
+                        ft.Icon(icon, size=15, color=fg),
+                        ft.Text(
+                            label,
+                            size=11.5,
+                            weight=ft.FontWeight.W_700 if selected else ft.FontWeight.W_500,
+                            color=fg,
+                            max_lines=1,
+                            overflow=ft.TextOverflow.ELLIPSIS,
+                        ),
+                    ],
+                ),
+            )
+
+        return ft.Container(
+            bgcolor=theme.DOCK_BG,
+            border=ft.Border.all(1, theme.BORDER_SUBTLE),
+            border_radius=ft.BorderRadius.all(16),
+            padding=ft.Padding.all(4),
+            content=ft.Row(
+                spacing=4,
+                controls=[
+                    _tab_btn("operations", "İşlemler & Makbuz", ft.Icons.RECEIPT_LONG_ROUNDED),
+                    _tab_btn("analytics", "Blok Analizi & Borç", ft.Icons.BAR_CHART_ROUNDED),
+                ],
+            ),
+        )
+
+    def _switch_admin_tab(tab_key: str) -> None:
+        if state["admin_tab"] == tab_key:
+            return
+        state["admin_tab"] = tab_key
+        if tab_key == "analytics" and state["analytics"] is None and not state["analytics_error"]:
+            _load_analytics(rerender=True)
+            return
+        _render()
+        app.page.update()
+
+    def _toggle_block_filter(block_id: int | None) -> None:
+        if block_id is not None and state["filter_block_id"] == block_id:
+            state["filter_block_id"] = None
+        else:
+            state["filter_block_id"] = block_id
+        _load_analytics(reset_limit=True, rerender=True)
+
+    def _select_period_filter(period: str | None) -> None:
+        if state["filter_period"] == period:
+            return
+        state["filter_period"] = period
+        _load_analytics(reset_limit=True, rerender=True)
+
+    def _select_tier_filter(tier: str | None) -> None:
+        if state["filter_payment_tier"] == tier:
+            return
+        state["filter_payment_tier"] = tier
+        _load_analytics(reset_limit=True, rerender=True)
+
+    def _toggle_overdue_filter() -> None:
+        state["filter_overdue_only"] = not bool(state["filter_overdue_only"])
+        _load_analytics(reset_limit=True, rerender=True)
+
+    def _filter_pill(
+        label: str,
+        *,
+        selected: bool,
+        on_click: Any,
+        accent_bg: str = theme.ICE_TURQUOISE,
+        accent_fg: str = theme.TEXT_ON_ICE,
+        icon: ft.IconData | None = None,
+    ) -> ft.Container:
+        fg = accent_fg if selected else theme.TEXT_SECONDARY
+        row_items: list[ft.Control] = []
+        if icon is not None:
+            row_items.append(ft.Icon(icon, size=13, color=fg))
+        row_items.append(
+            ft.Text(
+                label,
+                size=11.5,
+                weight=ft.FontWeight.W_700 if selected else ft.FontWeight.W_500,
+                color=fg,
+                max_lines=1,
+            )
+        )
+        return ft.Container(
+            bgcolor=accent_bg if selected else theme.SURFACE_ALT,
+            border=ft.Border.all(1, accent_bg if selected else theme.BORDER_SUBTLE),
+            border_radius=ft.BorderRadius.all(18),
+            padding=ft.Padding.symmetric(horizontal=10, vertical=6),
+            ink=True,
+            on_click=on_click,
+            content=ft.Row(
+                tight=True,
+                spacing=4,
+                vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                controls=row_items,
+            ),
+        )
+
+    def _compact_tl(kurus: int) -> str:
+        """Dar mobil grafik etiketleri için okunabilir kısa TL biçimi."""
+        val = int(kurus or 0)
+        tl = val / 100.0
+        if abs(tl) >= 1_000_000:
+            return f"{tl / 1_000_000:.1f}M ₺".replace(".", ",")
+        if abs(tl) >= 10_000:
+            return f"{tl / 1_000:.1f}B ₺".replace(".", ",")
+        if val % 100 == 0:
+            return f"{val // 100:,} ₺".replace(",", ".")
+        return format_kurus_tl(val).replace(" TL", " ₺")
+
+    def _build_admin_analytics_controls() -> list[ft.Control]:
+        """Yöneticiye özel blok bazlı aidat grafikleri ve kişi bazlı borç takibi görünümü."""
+        if state["analytics_error"]:
+            return [
+                ui.error_view(
+                    f"Analiz verileri yüklenemedi: {state['analytics_error']}",
+                    on_retry=lambda _e=None: _load_analytics(rerender=True),
+                )
+            ]
+
+        analytics = state["analytics"]
+        if analytics is None:
+            return [ui.loading_view("Blok aidat analizleri yükleniyor...")]
+
+        controls: list[ft.Control] = []
+        site = analytics.get("site_summary") or {}
+        blocks = list(analytics.get("blocks") or [])
+        records = list(analytics.get("records") or [])
+        records_total = int(analytics.get("records_total", 0))
+        available_periods = list(analytics.get("available_periods") or [])
+        selected_block_id = state["filter_block_id"]
+
+        # 1. Dönem Seçici Şeridi
+        period_pills: list[ft.Control] = [
+            _filter_pill(
+                "Tüm Dönemler",
+                selected=state["filter_period"] is None,
+                on_click=lambda _e: _select_period_filter(None),
+            )
+        ]
+        for per in available_periods:
+            period_pills.append(
+                _filter_pill(
+                    format_period_tr(per),
+                    selected=state["filter_period"] == per,
+                    on_click=lambda _e, p=per: _select_period_filter(p),
+                )
+            )
+
+        controls.append(
+            ui.info_card(
+                ft.Column(
+                    spacing=8,
+                    controls=[
+                        ft.Row(
+                            alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                            controls=[
+                                ft.Text("Analiz Dönemi", size=12, weight=ft.FontWeight.W_600, color=theme.TEXT_SECONDARY),
+                                ft.Text(
+                                    format_period_tr(state["filter_period"]) if state["filter_period"] else "Tüm Dönemler",
+                                    size=11.5,
+                                    weight=ft.FontWeight.W_700,
+                                    color=theme.ICE_TURQUOISE,
+                                ),
+                            ],
+                        ),
+                        ft.Row(
+                            spacing=6,
+                            scroll=ft.ScrollMode.AUTO,
+                            controls=period_pills,
+                        ),
+                    ],
+                ),
+                padding=12,
+                elevated=False,
+            )
+        )
+
+        # 2. Site Geneli Aidat Tahsilat Özeti Kartı
+        s_total = int(site.get("total_dues_kurus", 0))
+        s_coll = int(site.get("collected_dues_kurus", 0))
+        s_rem = int(site.get("remaining_debt_kurus", 0))
+        s_rate_disp = str(site.get("collection_rate_display", "N/A"))
+        s_ratio = min(1.0, max(0.0, (s_coll / s_total) if s_total > 0 else 0.0))
+
+        def _mini_stat(label: str, val_text: str, val_color: str) -> ft.Container:
+            return ft.Container(
+                expand=True,
+                bgcolor=theme.SURFACE_ALT,
+                border=ft.Border.all(1, theme.BORDER_SUBTLE),
+                border_radius=ft.BorderRadius.all(12),
+                padding=ft.Padding.symmetric(horizontal=10, vertical=8),
+                content=ft.Column(
+                    spacing=2,
+                    controls=[
+                        ft.Text(label, size=10.5, color=theme.TEXT_MUTED, max_lines=1, overflow=ft.TextOverflow.ELLIPSIS),
+                        ft.Text(
+                            val_text,
+                            size=13.5,
+                            weight=ft.FontWeight.W_700,
+                            color=val_color,
+                            max_lines=1,
+                            overflow=ft.TextOverflow.ELLIPSIS,
+                        ),
+                    ],
+                ),
+            )
+
+        def _count_pill(label: str, count: int, bg: str, fg: str) -> ft.Container:
+            return ft.Container(
+                bgcolor=bg,
+                border_radius=ft.BorderRadius.all(14),
+                padding=ft.Padding.symmetric(horizontal=8, vertical=4),
+                content=ft.Text(
+                    f"{label}: {count}",
+                    size=10.5,
+                    weight=ft.FontWeight.W_600,
+                    color=fg,
+                ),
+            )
+
+        controls.append(
+            ui.info_card(
+                ft.Column(
+                    spacing=10,
+                    controls=[
+                        ft.Row(
+                            alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                            controls=[
+                                ft.Column(
+                                    spacing=1,
+                                    expand=True,
+                                    controls=[
+                                        ft.Text("Site Geneli Aidat Özeti", size=14, weight=ft.FontWeight.W_700, color=theme.PRIMARY),
+                                        ft.Text(
+                                            f"{site.get('total_blocks_count', 0)} blok • {site.get('billed_apartments_count', 0)} tahakkuklu daire",
+                                            size=11,
+                                            color=theme.TEXT_MUTED,
+                                        ),
+                                    ],
+                                ),
+                                ft.Container(
+                                    bgcolor=theme.SECONDARY_SOFT,
+                                    border=ft.Border.all(1, theme.TEAL_BRIGHT),
+                                    border_radius=ft.BorderRadius.all(14),
+                                    padding=ft.Padding.symmetric(horizontal=10, vertical=5),
+                                    content=ft.Text(
+                                        f"Tahsilat {s_rate_disp}",
+                                        size=12,
+                                        weight=ft.FontWeight.W_700,
+                                        color=theme.ICE_TURQUOISE_LIGHT,
+                                    ),
+                                ),
+                            ],
+                        ),
+                        ft.ProgressBar(
+                            value=s_ratio,
+                            height=7,
+                            color=theme.CHART_INCOME,
+                            bgcolor=theme.CHART_TRACK,
+                            border_radius=ft.BorderRadius.all(6),
+                        ),
+                        ft.Row(
+                            spacing=6,
+                            controls=[
+                                _mini_stat("Toplam Tahakkuk", format_kurus_tl(s_total), theme.PRIMARY),
+                                _mini_stat("Tahsil Edilen", format_kurus_tl(s_coll), theme.SUCCESS_FG),
+                            ],
+                        ),
+                        ft.Row(
+                            spacing=6,
+                            controls=[
+                                _mini_stat("Toplam Kalan Borç", format_kurus_tl(s_rem), theme.DANGER_FG if s_rem > 0 else theme.SUCCESS_FG),
+                            ],
+                        ),
+                        ft.Row(
+                            spacing=6,
+                            run_spacing=6,
+                            wrap=True,
+                            controls=[
+                                _count_pill("Tam Ödeyen", int(site.get("paid_apartments_count", 0)), theme.SUCCESS_BG, theme.SUCCESS_FG),
+                                _count_pill("Kısmi Ödeyen", int(site.get("partial_apartments_count", 0)), theme.WARNING_BG, theme.WARNING_FG),
+                                _count_pill("Hiç Ödemeyen", int(site.get("unpaid_apartments_count", 0)), theme.INFO_BG, theme.INFO_FG),
+                                _count_pill("Vadesi Geçmiş", int(site.get("overdue_apartments_count", 0)), theme.DANGER_BG, theme.DANGER_FG),
+                            ],
+                        ),
+                    ],
+                ),
+                padding=14,
+            )
+        )
+
+        # 3. Blok Bazlı Yan Yana Karşılaştırma Grafiği (tüm bloklar her zaman görünür kalır!)
+        controls.append(
+            ui.section_header(
+                "Blok Bazlı Aidat Karşılaştırması",
+                "Detay için bir bloğa dokunun — diğer blok grafikleri korunur",
+            )
+        )
+
+        if not blocks:
+            controls.append(
+                ui.empty_view(
+                    "Blok kaydı bulunamadı",
+                    "Blok bazlı aidat grafiği için en az bir blok ve aidat tahakkuku gereklidir.",
+                )
+            )
+        else:
+            max_val = max(
+                [
+                    max(int(b.get("total_dues_kurus", 0)), int(b.get("collected_kurus", 0)), int(b.get("remaining_kurus", 0)))
+                    for b in blocks
+                ]
+                or [1]
+            )
+            max_val = max(max_val, 1)
+            max_bar_h = 78.0
+            use_scroll_width = len(blocks) >= 3
+
+            bar_cards: list[ft.Control] = []
+            for blk in blocks:
+                b_id = int(blk["block_id"])
+                b_name = str(blk["block_name"])
+                b_dues = int(blk.get("total_dues_kurus", 0))
+                b_coll = int(blk.get("collected_kurus", 0))
+                b_rem = int(blk.get("remaining_kurus", 0))
+                b_rate = str(blk.get("collection_rate_display", "N/A"))
+                is_sel = selected_block_id == b_id
+
+                coll_h = max(6.0, (b_coll / max_val) * max_bar_h) if b_coll > 0 else 4.0
+                rem_h = max(6.0, (b_rem / max_val) * max_bar_h) if b_rem > 0 else 4.0
+
+                card_content = ft.Column(
+                    spacing=6,
+                    horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                    controls=[
+                        ft.Row(
+                            alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                            controls=[
+                                ft.Text(
+                                    b_name,
+                                    size=12.5,
+                                    weight=ft.FontWeight.W_700,
+                                    color=theme.ICE_TURQUOISE_LIGHT if is_sel else theme.PRIMARY,
+                                    max_lines=1,
+                                    overflow=ft.TextOverflow.ELLIPSIS,
+                                    expand=True,
+                                ),
+                                ft.Text(
+                                    b_rate,
+                                    size=11,
+                                    weight=ft.FontWeight.W_700,
+                                    color=theme.SUCCESS_FG if b_coll > 0 else theme.TEXT_MUTED,
+                                ),
+                            ],
+                        ),
+                        ft.Container(
+                            height=max_bar_h + 18,
+                            alignment=ft.Alignment.BOTTOM_CENTER,
+                            content=ft.Row(
+                                spacing=10,
+                                alignment=ft.MainAxisAlignment.CENTER,
+                                vertical_alignment=ft.CrossAxisAlignment.END,
+                                controls=[
+                                    ft.Column(
+                                        spacing=3,
+                                        tight=True,
+                                        horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                                        controls=[
+                                            ft.Text(
+                                                _compact_tl(b_coll),
+                                                size=9.5,
+                                                weight=ft.FontWeight.W_600,
+                                                color=theme.CHART_INCOME,
+                                            ),
+                                            ft.Container(
+                                                width=28,
+                                                height=coll_h,
+                                                bgcolor=theme.CHART_INCOME if b_coll > 0 else theme.CHART_TRACK,
+                                                border_radius=ft.BorderRadius.only(
+                                                    top_left=8, top_right=8, bottom_left=3, bottom_right=3
+                                                ),
+                                            ),
+                                        ],
+                                    ),
+                                    ft.Column(
+                                        spacing=3,
+                                        tight=True,
+                                        horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                                        controls=[
+                                            ft.Text(
+                                                _compact_tl(b_rem),
+                                                size=9.5,
+                                                weight=ft.FontWeight.W_600,
+                                                color=theme.CHART_EXPENSE if b_rem > 0 else theme.TEXT_MUTED,
+                                            ),
+                                            ft.Container(
+                                                width=28,
+                                                height=rem_h,
+                                                bgcolor=theme.CHART_EXPENSE if b_rem > 0 else theme.CHART_TRACK,
+                                                border_radius=ft.BorderRadius.only(
+                                                    top_left=8, top_right=8, bottom_left=3, bottom_right=3
+                                                ),
+                                            ),
+                                        ],
+                                    ),
+                                ],
+                            ),
+                        ),
+                        ft.Text(
+                            f"Tahakkuk: {_compact_tl(b_dues)}",
+                            size=10,
+                            color=theme.TEXT_MUTED,
+                            max_lines=1,
+                            overflow=ft.TextOverflow.ELLIPSIS,
+                        ),
+                        ft.Text(
+                            "Seçili ✓ (kaldır)" if is_sel else "Detay için dokun",
+                            size=9.5,
+                            weight=ft.FontWeight.W_600,
+                            color=theme.ICE_TURQUOISE if is_sel else theme.TEXT_MUTED,
+                        ),
+                    ],
+                )
+
+                bar_cards.append(
+                    ft.Container(
+                        width=148 if use_scroll_width else None,
+                        expand=not use_scroll_width,
+                        bgcolor=theme.SURFACE_ELEVATED if is_sel else theme.SURFACE_ALT,
+                        border=ft.Border.all(
+                            2 if is_sel else 1,
+                            theme.ICE_TURQUOISE if is_sel else theme.BORDER_SUBTLE,
+                        ),
+                        border_radius=ft.BorderRadius.all(16),
+                        padding=ft.Padding.all(10),
+                        ink=True,
+                        on_click=lambda _e, bid=b_id: _toggle_block_filter(bid),
+                        content=card_content,
+                    )
+                )
+
+            legend_row = ft.Row(
+                spacing=12,
+                wrap=True,
+                controls=[
+                    ft.Row(
+                        tight=True,
+                        spacing=4,
+                        controls=[
+                            ft.Container(width=10, height=10, bgcolor=theme.CHART_INCOME, border_radius=ft.BorderRadius.all(3)),
+                            ft.Text("Tahsil Edilen", size=10.5, color=theme.TEXT_SECONDARY),
+                        ],
+                    ),
+                    ft.Row(
+                        tight=True,
+                        spacing=4,
+                        controls=[
+                            ft.Container(width=10, height=10, bgcolor=theme.CHART_EXPENSE, border_radius=ft.BorderRadius.all(3)),
+                            ft.Text("Kalan Borç", size=10.5, color=theme.TEXT_SECONDARY),
+                        ],
+                    ),
+                ],
+            )
+
+            controls.append(
+                ui.info_card(
+                    ft.Column(
+                        spacing=10,
+                        controls=[
+                            legend_row,
+                            ft.Row(
+                                spacing=8,
+                                scroll=ft.ScrollMode.AUTO if use_scroll_width else None,
+                                controls=bar_cards,
+                            ),
+                        ],
+                    ),
+                    padding=12,
+                )
+            )
+
+            # 4. Blok Bazlı Ödeme Durumu Dağılımı (Tam / Kısmi / Hiç Ödemeyen Daireler)
+            dist_rows: list[ft.Control] = [
+                ft.Text(
+                    "Bloklara Göre Daire Ödeme Durumu",
+                    size=13,
+                    weight=ft.FontWeight.W_700,
+                    color=theme.PRIMARY,
+                )
+            ]
+            for blk in blocks:
+                b_id = int(blk["block_id"])
+                is_sel = selected_block_id == b_id
+                p_cnt = int(blk.get("paid_apartments_count", 0))
+                pt_cnt = int(blk.get("partial_apartments_count", 0))
+                u_cnt = int(blk.get("unpaid_apartments_count", 0))
+                ov_cnt = int(blk.get("overdue_apartments_count", 0))
+                tot_apts = p_cnt + pt_cnt + u_cnt
+
+                segments: list[ft.Control] = []
+                if tot_apts > 0:
+                    if p_cnt > 0:
+                        segments.append(ft.Container(expand=p_cnt, height=8, bgcolor=theme.SUCCESS_FG))
+                    if pt_cnt > 0:
+                        segments.append(ft.Container(expand=pt_cnt, height=8, bgcolor=theme.WARNING_FG))
+                    if u_cnt > 0:
+                        segments.append(ft.Container(expand=u_cnt, height=8, bgcolor=theme.DANGER_FG))
+                else:
+                    segments.append(ft.Container(expand=1, height=8, bgcolor=theme.CHART_TRACK))
+
+                stacked_bar = ft.Container(
+                    height=8,
+                    border_radius=ft.BorderRadius.all(5),
+                    clip_behavior=ft.ClipBehavior.ANTI_ALIAS,
+                    bgcolor=theme.CHART_TRACK,
+                    content=ft.Row(spacing=1, controls=segments),
+                )
+
+                dist_rows.append(
+                    ft.Container(
+                        bgcolor=theme.SURFACE_ELEVATED if is_sel else theme.SURFACE_ALT,
+                        border=ft.Border.all(
+                            1.5 if is_sel else 1,
+                            theme.ICE_TURQUOISE if is_sel else theme.BORDER_SUBTLE,
+                        ),
+                        border_radius=ft.BorderRadius.all(14),
+                        padding=ft.Padding.all(10),
+                        ink=True,
+                        on_click=lambda _e, bid=b_id: _toggle_block_filter(bid),
+                        content=ft.Column(
+                            spacing=6,
+                            controls=[
+                                ft.Row(
+                                    alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                                    controls=[
+                                        ft.Text(
+                                            f"{blk['block_name']} ({tot_apts} daire)",
+                                            size=12.5,
+                                            weight=ft.FontWeight.W_700,
+                                            color=theme.ICE_TURQUOISE_LIGHT if is_sel else theme.PRIMARY,
+                                            expand=True,
+                                            max_lines=1,
+                                            overflow=ft.TextOverflow.ELLIPSIS,
+                                        ),
+                                        ft.Text(
+                                            f"Tahsilat: {blk.get('collection_rate_display', 'N/A')}",
+                                            size=11.5,
+                                            weight=ft.FontWeight.W_600,
+                                            color=theme.ICE_TURQUOISE,
+                                        ),
+                                    ],
+                                ),
+                                stacked_bar,
+                                ft.Row(
+                                    spacing=8,
+                                    run_spacing=4,
+                                    wrap=True,
+                                    controls=[
+                                        ft.Text(f"Tam: {p_cnt}", size=10.5, weight=ft.FontWeight.W_600, color=theme.SUCCESS_FG),
+                                        ft.Text(f"Kısmi: {pt_cnt}", size=10.5, weight=ft.FontWeight.W_600, color=theme.WARNING_FG),
+                                        ft.Text(f"Hiç Ödemeyen: {u_cnt}", size=10.5, weight=ft.FontWeight.W_600, color=theme.INFO_FG),
+                                        ft.Text(
+                                            f"Vadesi Geçmiş: {ov_cnt}",
+                                            size=10.5,
+                                            weight=ft.FontWeight.W_600,
+                                            color=theme.DANGER_FG if ov_cnt > 0 else theme.TEXT_MUTED,
+                                        ),
+                                    ],
+                                ),
+                            ],
+                        ),
+                    )
+                )
+
+            controls.append(ui.info_card(ft.Column(spacing=8, controls=dist_rows), padding=12))
+
+        # 5. Kişi & Daire Bazlı Ayrıntılı Borç Takibi ve Filtreler
+        selected_block_name = next(
+            (str(b["block_name"]) for b in blocks if int(b["block_id"]) == selected_block_id),
+            None,
+        )
+        detail_subtitle = (
+            f"{selected_block_name} • {records_total} borç kaydı"
+            if selected_block_name
+            else f"Tüm bloklar • {records_total} borç kaydı"
+        )
+        reset_action = (
+            ft.TextButton(
+                content="Tüm Bloklar",
+                on_click=lambda _e: _toggle_block_filter(None),
+            )
+            if selected_block_id is not None
+            else None
+        )
+        controls.append(
+            ui.section_header("Ayrıntılı Borç Takibi", detail_subtitle, action=reset_action)
+        )
+
+        search_f = ft.TextField(
+            value=state["filter_search"],
+            hint_text="Sakin adı veya daire no ara...",
+            prefix_icon=ft.Icons.SEARCH,
+            dense=True,
+            expand=True,
+            text_size=12.5,
+            on_submit=lambda e: _apply_search(e.control.value or ""),
+        )
+
+        def _apply_search(raw_val: str) -> None:
+            state["filter_search"] = (raw_val or "").strip()
+            _load_analytics(reset_limit=True, rerender=True)
+
+        search_row_controls: list[ft.Control] = [
+            search_f,
+            ui.secondary_button(
+                "Ara",
+                icon=ft.Icons.SEARCH,
+                on_click=lambda _e: _apply_search(search_f.value or ""),
+            ),
+        ]
+        if state["filter_search"]:
+            search_row_controls.append(
+                ft.IconButton(
+                    icon=ft.Icons.CLEAR,
+                    tooltip="Aramayı temizle",
+                    icon_color=theme.TEXT_MUTED,
+                    on_click=lambda _e: _apply_search(""),
+                )
+            )
+
+        # Blok filtre çipleri (grafik seçimiyle 2 yönlü senkron)
+        block_filter_pills: list[ft.Control] = [
+            _filter_pill(
+                "Tüm Bloklar",
+                selected=selected_block_id is None,
+                on_click=lambda _e: _toggle_block_filter(None),
+            )
+        ]
+        for blk in blocks:
+            b_id = int(blk["block_id"])
+            block_filter_pills.append(
+                _filter_pill(
+                    str(blk["block_name"]),
+                    selected=selected_block_id == b_id,
+                    on_click=lambda _e, bid=b_id: _toggle_block_filter(bid),
+                )
+            )
+
+        # Bağımsız ödeme seviyesi filtre çipleri + bağımsız vadesi geçmiş anahtarı
+        tier_pills = [
+            _filter_pill(
+                "Tümü",
+                selected=state["filter_payment_tier"] is None,
+                on_click=lambda _e: _select_tier_filter(None),
+            ),
+            _filter_pill(
+                "Hiç Ödemeyen",
+                selected=state["filter_payment_tier"] == "NONE",
+                on_click=lambda _e: _select_tier_filter("NONE"),
+                accent_bg=theme.INFO_FG,
+            ),
+            _filter_pill(
+                "Kısmi Ödeyen",
+                selected=state["filter_payment_tier"] == "PARTIAL",
+                on_click=lambda _e: _select_tier_filter("PARTIAL"),
+                accent_bg=theme.WARNING_FG,
+            ),
+            _filter_pill(
+                "Tam Ödeyen",
+                selected=state["filter_payment_tier"] == "FULL",
+                on_click=lambda _e: _select_tier_filter("FULL"),
+                accent_bg=theme.SUCCESS_FG,
+            ),
+        ]
+
+        overdue_toggle_pill = _filter_pill(
+            "Sadece Vadesi Geçmiş",
+            selected=bool(state["filter_overdue_only"]),
+            on_click=lambda _e: _toggle_overdue_filter(),
+            accent_bg=theme.DANGER_FG,
+            accent_fg=theme.NAVY_DEEP,
+            icon=ft.Icons.ERROR_OUTLINE,
+        )
+
+        controls.append(
+            ui.info_card(
+                ft.Column(
+                    spacing=8,
+                    controls=[
+                        ft.Row(spacing=6, vertical_alignment=ft.CrossAxisAlignment.CENTER, controls=search_row_controls),
+                        ft.Row(spacing=6, scroll=ft.ScrollMode.AUTO, controls=block_filter_pills),
+                        ft.Row(spacing=6, run_spacing=6, wrap=True, controls=[*tier_pills, overdue_toggle_pill]),
+                    ],
+                ),
+                padding=12,
+                elevated=False,
+            )
+        )
+
+        if not records:
+            controls.append(
+                ui.empty_view(
+                    "Eşleşen borç kaydı yok",
+                    "Seçilen arama, blok, dönem veya ödeme durumu filtresine uyan kayıt bulunamadı.",
+                )
+            )
+        else:
+            for rec in records:
+                tier = str(rec.get("payment_tier", "NONE")).upper()
+                is_ov = bool(rec.get("is_overdue", False))
+                amt = int(rec.get("amount_kurus", 0))
+                paid = int(rec.get("paid_kurus", 0))
+                rem = int(rec.get("remaining_kurus", 0))
+
+                if tier == "FULL":
+                    tier_badge = ui.status_badge("Tam Ödendi", "PAID")
+                elif tier == "PARTIAL":
+                    tier_badge = ui.status_badge("Kısmi Ödendi", "PARTIAL")
+                else:
+                    tier_badge = ui.status_badge("Hiç Ödemedi", "UNPAID")
+
+                badges: list[ft.Control] = [tier_badge]
+                if is_ov:
+                    badges.append(ui.status_badge("Vadesi Geçmiş", "OVERDUE"))
+
+                controls.append(
+                    ui.info_card(
+                        ft.Column(
+                            spacing=8,
+                            controls=[
+                                ft.Row(
+                                    alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                                    vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                                    spacing=8,
+                                    controls=[
+                                        ft.Text(
+                                            str(rec.get("resident_names") or "Atanmamış"),
+                                            size=13.5,
+                                            weight=ft.FontWeight.W_700,
+                                            color=theme.PRIMARY,
+                                            max_lines=1,
+                                            overflow=ft.TextOverflow.ELLIPSIS,
+                                            expand=True,
+                                        ),
+                                        ft.Container(
+                                            bgcolor=theme.SURFACE_ALT,
+                                            border=ft.Border.all(1, theme.BORDER_SUBTLE),
+                                            border_radius=ft.BorderRadius.all(10),
+                                            padding=ft.Padding.symmetric(horizontal=8, vertical=3),
+                                            content=ft.Text(
+                                                f"{rec.get('block_name')} • D.{rec.get('apartment_number')}",
+                                                size=11,
+                                                weight=ft.FontWeight.W_600,
+                                                color=theme.ICE_TURQUOISE,
+                                            ),
+                                        ),
+                                    ],
+                                ),
+                                ft.Text(
+                                    f"Dönem: {format_period_tr(rec.get('period'))} • Vade: {format_iso_date_tr(rec.get('due_date'))}",
+                                    size=11,
+                                    color=theme.TEXT_MUTED,
+                                    max_lines=1,
+                                    overflow=ft.TextOverflow.ELLIPSIS,
+                                ),
+                                ft.Row(spacing=6, run_spacing=6, wrap=True, controls=badges),
+                                ft.Container(
+                                    bgcolor=theme.SURFACE_ALT,
+                                    border=ft.Border.all(1, theme.BORDER_SUBTLE),
+                                    border_radius=ft.BorderRadius.all(12),
+                                    padding=ft.Padding.symmetric(horizontal=8, vertical=7),
+                                    content=ft.Row(
+                                        spacing=4,
+                                        controls=[
+                                            ft.Column(
+                                                spacing=1,
+                                                expand=True,
+                                                controls=[
+                                                    ft.Text("Aidat", size=9.5, color=theme.TEXT_MUTED),
+                                                    ft.Text(
+                                                        format_kurus_tl(amt),
+                                                        size=10.5,
+                                                        weight=ft.FontWeight.W_600,
+                                                        color=theme.PRIMARY,
+                                                        max_lines=1,
+                                                        overflow=ft.TextOverflow.ELLIPSIS,
+                                                    ),
+                                                ],
+                                            ),
+                                            ft.Column(
+                                                spacing=1,
+                                                expand=True,
+                                                controls=[
+                                                    ft.Text("Ödenen", size=9.5, color=theme.TEXT_MUTED),
+                                                    ft.Text(
+                                                        format_kurus_tl(paid),
+                                                        size=10.5,
+                                                        weight=ft.FontWeight.W_600,
+                                                        color=theme.SUCCESS_FG if paid > 0 else theme.TEXT_MUTED,
+                                                        max_lines=1,
+                                                        overflow=ft.TextOverflow.ELLIPSIS,
+                                                    ),
+                                                ],
+                                            ),
+                                            ft.Column(
+                                                spacing=1,
+                                                expand=True,
+                                                controls=[
+                                                    ft.Text("Kalan Borç", size=9.5, color=theme.TEXT_MUTED),
+                                                    ft.Text(
+                                                        format_kurus_tl(rem),
+                                                        size=10.5,
+                                                        weight=ft.FontWeight.W_700,
+                                                        color=theme.DANGER_FG if rem > 0 else theme.SUCCESS_FG,
+                                                        max_lines=1,
+                                                        overflow=ft.TextOverflow.ELLIPSIS,
+                                                    ),
+                                                ],
+                                            ),
+                                        ],
+                                    ),
+                                ),
+                            ],
+                        ),
+                        padding=12,
+                    )
+                )
+
+            if len(records) < records_total:
+                def _load_more(_e: ft.ControlEvent) -> None:
+                    state["analytics_limit"] = min(200, int(state["analytics_limit"]) + 50)
+                    _load_analytics(rerender=True)
+
+                controls.append(
+                    ft.Column(
+                        spacing=6,
+                        horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                        controls=[
+                            ft.Text(
+                                f"Gösterilen: {len(records)} / {records_total} kayıt",
+                                size=11,
+                                color=theme.TEXT_MUTED,
+                            ),
+                            ui.secondary_button(
+                                "Daha Fazla Göster",
+                                icon=ft.Icons.EXPAND_MORE,
+                                on_click=_load_more,
+                            ),
+                        ],
+                    )
+                )
+
+        return controls
+
     def _render() -> None:
         controls: list[ft.Control] = [
             ui.section_header(
@@ -532,6 +1455,13 @@ def build_odemeler_screen(app: Any, preselect_due_id: int | None = None) -> ft.C
         ]
         if app.api.demo_mode:
             controls.append(ui.demo_banner())
+
+        if role == "ADMIN":
+            controls.append(_build_admin_tab_switcher())
+            if state["admin_tab"] == "analytics":
+                controls.extend(_build_admin_analytics_controls())
+                body.controls = controls
+                return
 
         if role == "RESIDENT":
             controls.append(_build_resident_form())
